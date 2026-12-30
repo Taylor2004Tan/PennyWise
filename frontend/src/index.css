@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .pw-card {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-card-light
+           dark:border-slate-800/80 dark:bg-navy-900 dark:shadow-card
+           transition-colors duration-200;
+  }
+
+  .pw-input {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900
+           placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20
+           dark:border-slate-700 dark:bg-navy-950/70 dark:text-slate-100 dark:placeholder:text-slate-500
+           transition-colors;
+  }
+
+  .pw-label {
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400;
+  }
+
+  .pw-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5
+           text-sm font-semibold text-white shadow-sm hover:bg-emerald-500 active:scale-[0.98]
+           disabled:opacity-50 disabled:cursor-not-allowed transition-all;
+  }
+
+  .pw-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300
+           bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50
+           dark:border-slate-700 dark:bg-navy-800 dark:text-slate-200 dark:hover:bg-navy-700
+           active:scale-[0.98] disabled:opacity-50 transition-all;
+  }
+
+  .pw-btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5
+           text-sm font-semibold text-white hover:bg-rose-500 active:scale-[0.98]
+           disabled:opacity-50 transition-all;
+  }
+}
+
+/* Safe area padding for Android/iOS bottom gesture bars */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply rounded-full bg-slate-300 dark:bg-slate-700;
+}
