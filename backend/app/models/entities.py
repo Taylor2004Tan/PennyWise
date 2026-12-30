@@ -8,12 +8,15 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
+    Index,
     Integer,
     JSON,
     Numeric,
     SmallInteger,
     String,
     Text,
+    Time,
     UniqueConstraint,
     Uuid,
 )
@@ -104,7 +107,10 @@ class Income(Base):
 
 class Expense(Base):
     __tablename__ = "expenses"
-    __table_args__ = (CheckConstraint("amount > 0", name="chk_expense_amount_positive"),)
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="chk_expense_amount_positive"),
+        UniqueConstraint("id", "user_id", name="uq_expenses_id_user"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
@@ -123,6 +129,8 @@ class Expense(Base):
     payment_method: Mapped[str] = mapped_column(String(32), nullable=False)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     entry_source: Mapped[str] = mapped_column(String(24), default="manual", nullable=False)
+    content_fingerprint: Mapped[str | None] = mapped_column(Text, nullable=True)
+    payment_reference_id: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_sample: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=now_utc, nullable=False
@@ -272,3 +280,246 @@ class VoiceBatch(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=now_utc, nullable=False
     )
+
+
+class IdempotencyKey(Base):
+    """Shared submission idempotency across manual, voice, receipt, and import."""
+
+    __tablename__ = "idempotency_keys"
+    __table_args__ = (
+        UniqueConstraint("user_id", "entry_source", "idempotency_key", name="uq_idempotency_user_source_key"),
+        CheckConstraint("entry_source IN ('manual', 'voice', 'receipt', 'import')", name="chk_idempotency_entry_source"),
+        CheckConstraint("resource_type IN ('expense', 'expense_batch', 'receipt')", name="chk_idempotency_resource_type"),
+        CheckConstraint("status IN ('completed', 'cancelled')", name="chk_idempotency_status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    entry_source: Mapped[str] = mapped_column(String(24), nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(Text, nullable=False)
+    resource_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    resource_ids: Mapped[list[str]] = mapped_column(UuidListType, default=list, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="completed", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, nullable=False
+    )
+
+
+class Receipt(Base):
+    """Purchase-level receipt record supporting both itemized and payment_only types."""
+
+    __tablename__ = "receipts"
+    __table_args__ = (
+        UniqueConstraint("id", "user_id", name="uq_receipts_id_user"),
+        UniqueConstraint("user_id", "idempotency_key", name="uq_receipts_user_idempotency"),
+        CheckConstraint("receipt_type IN ('itemized', 'payment_only')", name="chk_receipt_type"),
+        CheckConstraint(
+            "reconciliation_status IN ('matched', 'mismatch', 'incomplete', 'not_applicable')",
+            name="chk_receipt_reconciliation_status",
+        ),
+        CheckConstraint(
+            "(receipt_type = 'payment_only' AND reconciliation_status = 'not_applicable' AND reconciliation_diff IS NULL) "
+            "OR (receipt_type = 'itemized' AND reconciliation_status IN ('matched', 'mismatch', 'incomplete'))",
+            name="chk_receipt_reconciliation_by_type",
+        ),
+        CheckConstraint("status IN ('draft', 'needs_review', 'confirmed', 'cancelled')", name="chk_receipt_status"),
+        CheckConstraint("grand_total IS NULL OR grand_total > 0", name="chk_receipt_grand_total"),
+        ForeignKeyConstraint(
+            ["expense_id", "user_id"],
+            ["expenses.id", "expenses.user_id"],
+            name="fk_receipts_expense_owner",
+            use_alter=False,
+        ),
+        Index("idx_receipts_user_expense", "user_id", "expense_id"),
+        Index("idx_receipts_user_date", "user_id", "receipt_date"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    expense_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    idempotency_key: Mapped[str] = mapped_column(Text, nullable=False)
+    receipt_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    merchant_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    invoice_number: Mapped[str | None] = mapped_column(Text, nullable=True)
+    payment_reference_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    receipt_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    receipt_time: Mapped[datetime | None] = mapped_column(Time, nullable=True)
+    receipt_timestamp: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    currency: Mapped[str] = mapped_column(String(3), default="INR", nullable=False)
+    subtotal: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    tax_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    bill_discount_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    delivery_fee: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    round_off: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
+    grand_total: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    line_totals_include_tax: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    payment_method: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    reconciliation_diff: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    reconciliation_status: Mapped[str] = mapped_column(String(20), default="incomplete", nullable=False)
+    ocr_provider: Mapped[str] = mapped_column(Text, default="gemini", nullable=False)
+    confidence: Mapped[Decimal | None] = mapped_column(Numeric(3, 2), nullable=True)
+    needs_clarification: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    low_confidence_fields: Mapped[list[str]] = mapped_column(StringListType, default=list, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="draft", nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, onupdate=now_utc, nullable=False
+    )
+
+    files: Mapped[list["ReceiptFile"]] = relationship(
+        "ReceiptFile",
+        back_populates="receipt",
+        cascade="all, delete-orphan",
+        order_by="ReceiptFile.page_order",
+        lazy="selectin",
+    )
+    items: Mapped[list["ReceiptItem"]] = relationship(
+        "ReceiptItem",
+        back_populates="receipt",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+
+
+class ReceiptFile(Base):
+    """Individual image or PDF attached to a receipt (supports opt-in retention)."""
+
+    __tablename__ = "receipt_files"
+    __table_args__ = (
+        CheckConstraint("page_order >= 1", name="chk_receipt_file_page_order"),
+        CheckConstraint(
+            "mime_type IN ('image/jpeg', 'image/png', 'image/webp', 'application/pdf')",
+            name="chk_receipt_file_mime",
+        ),
+        CheckConstraint("file_size_bytes > 0 AND file_size_bytes <= 10485760", name="chk_receipt_file_size"),
+        CheckConstraint("file_retained = FALSE OR storage_path IS NOT NULL", name="chk_receipt_file_retention"),
+        ForeignKeyConstraint(
+            ["receipt_id", "user_id"],
+            ["receipts.id", "receipts.user_id"],
+            name="fk_receipt_files_receipt_owner",
+            ondelete="CASCADE",
+        ),
+        Index("idx_receipt_files_user_sha256", "user_id", "file_sha256"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    receipt_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    page_order: Mapped[int] = mapped_column(SmallInteger, default=1, nullable=False)
+    storage_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    file_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    mime_type: Mapped[str] = mapped_column(Text, nullable=False)
+    file_size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    file_retained: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    storage_delete_pending: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, nullable=False
+    )
+
+    receipt: Mapped[Receipt] = relationship("Receipt", back_populates="files")
+
+
+class Product(Base):
+    """Per-user SKU-level product catalog for grocery & price-history analytics."""
+
+    __tablename__ = "products"
+    __table_args__ = (
+        UniqueConstraint("id", "user_id", name="uq_products_id_user"),
+        CheckConstraint("package_size IS NULL OR package_size > 0", name="chk_product_package_size"),
+        CheckConstraint(
+            "package_unit IS NULL OR package_unit IN ('kg', 'g', 'l', 'ml', 'pcs', 'pack', 'dozen', 'box', 'other')",
+            name="chk_product_package_unit",
+        ),
+        Index("idx_products_user_grocery", "user_id", "is_grocery"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    normalized_name: Mapped[str] = mapped_column(Text, nullable=False)
+    brand: Mapped[str | None] = mapped_column(Text, nullable=True)
+    variant: Mapped[str | None] = mapped_column(Text, nullable=True)
+    package_size: Mapped[Decimal | None] = mapped_column(Numeric(10, 3), nullable=True)
+    package_unit: Mapped[str | None] = mapped_column(Text, nullable=True)
+    default_category_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("categories.id", ondelete="SET NULL"), nullable=True
+    )
+    is_grocery: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, onupdate=now_utc, nullable=False
+    )
+
+
+class ReceiptItem(Base):
+    """Analytics-only receipt line item. NEVER summed into expenses, budgets, or balances."""
+
+    __tablename__ = "receipt_items"
+    __table_args__ = (
+        CheckConstraint("package_size IS NULL OR package_size > 0", name="chk_item_package_size"),
+        CheckConstraint("quantity IS NULL OR quantity > 0", name="chk_item_quantity"),
+        CheckConstraint("normalized_total_qty IS NULL OR normalized_total_qty > 0", name="chk_item_norm_qty"),
+        CheckConstraint(
+            "normalized_unit IS NULL OR normalized_unit IN ('kg', 'l', 'pcs')",
+            name="chk_item_norm_unit",
+        ),
+        ForeignKeyConstraint(
+            ["receipt_id", "user_id"],
+            ["receipts.id", "receipts.user_id"],
+            name="fk_receipt_items_receipt_owner",
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["product_id", "user_id"],
+            ["products.id", "products.user_id"],
+            name="fk_receipt_items_product_owner",
+        ),
+        Index("idx_receipt_items_receipt", "receipt_id"),
+        Index("idx_receipt_items_user_product", "user_id", "product_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    receipt_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    product_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    raw_name: Mapped[str] = mapped_column(Text, nullable=False)
+    normalized_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    brand: Mapped[str | None] = mapped_column(Text, nullable=True)
+    variant: Mapped[str | None] = mapped_column(Text, nullable=True)
+    package_size: Mapped[Decimal | None] = mapped_column(Numeric(10, 3), nullable=True)
+    package_unit: Mapped[str | None] = mapped_column(Text, nullable=True)
+    quantity: Mapped[Decimal | None] = mapped_column(Numeric(10, 3), nullable=True)
+    quantity_unit: Mapped[str | None] = mapped_column(Text, nullable=True)
+    normalized_total_qty: Mapped[Decimal | None] = mapped_column(Numeric(12, 4), nullable=True)
+    normalized_unit: Mapped[str | None] = mapped_column(Text, nullable=True)
+    unit_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    discount_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    tax_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    line_total: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    category_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("categories.id", ondelete="SET NULL"), nullable=True
+    )
+    classification: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    is_grocery: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    confidence: Mapped[Decimal | None] = mapped_column(Numeric(3, 2), nullable=True)
+    needs_clarification: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    low_confidence_fields: Mapped[list[str]] = mapped_column(StringListType, default=list, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, nullable=False
+    )
+
+    receipt: Mapped[Receipt] = relationship("Receipt", back_populates="items")

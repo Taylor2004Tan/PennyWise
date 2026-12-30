@@ -7,10 +7,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Any
 from uuid import uuid4
 
-import httpx
-
-from app.core.config import get_settings
-from app.core.money import ZERO, to_decimal, today_ist
+from app.core.money import ZERO, today_ist
 from app.models.entities import Category
 from app.schemas.domain import Classification, PaymentMethod
 from app.schemas.voice import (
@@ -18,10 +15,17 @@ from app.schemas.voice import (
     VoiceCorrectResponse,
     VoiceExtractResponse,
 )
+from app.services.gemini_client import (
+    GEMINI_BASE_URL,
+    GeminiNotConfiguredError,
+    GeminiProviderError,
+    GeminiRateLimitError,
+    call_gemini,
+    extract_json_object,
+    require_gemini_config,
+)
 
 logger = logging.getLogger("pennywise.voice")
-
-GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 
 ALLOWED_AUDIO_MIME_TYPES = {
     "audio/webm",
@@ -114,15 +118,15 @@ CATEGORY_SYNONYMS: dict[str, str] = {
 }
 
 
-class VoiceProviderNotConfiguredError(RuntimeError):
+class VoiceProviderNotConfiguredError(GeminiNotConfiguredError):
     """Raised when GEMINI_API_KEY is missing or still a placeholder."""
 
 
-class VoiceRateLimitError(RuntimeError):
+class VoiceRateLimitError(GeminiRateLimitError):
     """Raised when upstream AI provider rate-limits the request."""
 
 
-class VoiceProviderError(RuntimeError):
+class VoiceProviderError(GeminiProviderError):
     """Raised when upstream AI provider fails or returns invalid data."""
 
 
@@ -371,62 +375,28 @@ def build_summary_message(
 
 
 def _require_gemini_key() -> tuple[str, str]:
-    settings = get_settings()
-    if not settings.is_gemini_configured:
-        raise VoiceProviderNotConfiguredError(
-            "GEMINI_API_KEY is not configured yet. Add your free Google AI Studio key in backend/.env and restart the backend."
-        )
-    return settings.gemini_api_key.strip(), settings.gemini_model.strip()
+    try:
+        return require_gemini_config()
+    except GeminiNotConfiguredError as exc:
+        raise VoiceProviderNotConfiguredError(str(exc)) from exc
 
 
 def _extract_json_object(text: str) -> dict[str, Any]:
-    cleaned = text.strip()
-    if cleaned.startswith("```"):
-        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
-        cleaned = re.sub(r"\s*```$", "", cleaned)
     try:
-        parsed = json.loads(cleaned)
-    except json.JSONDecodeError as exc:
-        raise VoiceProviderError(f"AI returned invalid JSON: {exc}") from exc
-    if not isinstance(parsed, dict):
-        raise VoiceProviderError("AI returned non-object JSON.")
-    return parsed
+        return extract_json_object(text)
+    except GeminiProviderError as exc:
+        raise VoiceProviderError(str(exc)) from exc
 
 
 def _call_gemini(payload: dict[str, Any], timeout: float = 35.0) -> str:
-    api_key, model = _require_gemini_key()
-    url = f"{GEMINI_BASE_URL}/{model}:generateContent"
     try:
-        response = httpx.post(
-            url,
-            params={"key": api_key},
-            json=payload,
-            timeout=timeout,
-        )
-    except httpx.TimeoutException as exc:
-        raise VoiceProviderError("AI service timed out. Please try again.") from exc
-    except httpx.RequestError as exc:
-        raise VoiceProviderError("Unable to connect to the AI service. Check internet access.") from exc
-
-    if response.status_code == 429:
-        raise VoiceRateLimitError("AI rate limit reached. Please wait a few seconds and retry.")
-    if response.status_code in (401, 403):
-        raise VoiceProviderError("AI API key was rejected. Verify GEMINI_API_KEY in backend/.env.")
-    if response.status_code >= 400:
-        logger.warning("Gemini API error status=%s", response.status_code)
-        raise VoiceProviderError(f"AI service returned error {response.status_code}.")
-
-    try:
-        data = response.json()
-        candidates = data.get("candidates") or []
-        parts = candidates[0]["content"]["parts"]
-        text = "".join(str(p.get("text", "")) for p in parts).strip()
-    except (KeyError, IndexError, TypeError, ValueError) as exc:
-        raise VoiceProviderError("AI service returned an unexpected empty response.") from exc
-
-    if not text:
-        raise VoiceProviderError("AI service returned an empty response.")
-    return text
+        return call_gemini(payload, timeout=timeout, max_retries=1, feature_tag="voice")
+    except GeminiNotConfiguredError as exc:
+        raise VoiceProviderNotConfiguredError(str(exc)) from exc
+    except GeminiRateLimitError as exc:
+        raise VoiceRateLimitError(str(exc)) from exc
+    except GeminiProviderError as exc:
+        raise VoiceProviderError(str(exc)) from exc
 
 
 def _extraction_response_schema() -> dict[str, Any]:

@@ -10,7 +10,7 @@ from app.core.money import today_ist
 Classification = Literal["essential_need", "non_essential_need", "want"]
 PaymentMethod = Literal["cash", "upi", "debit_card", "credit_card", "net_banking", "other"]
 CategoryType = Literal["income", "expense"]
-EntrySource = Literal["manual", "voice", "ai_parsed", "import"]
+EntrySource = Literal["manual", "voice", "ai_parsed", "import", "receipt"]
 ThemeMode = Literal["dark", "light"]
 
 
