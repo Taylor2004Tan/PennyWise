@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.routes import router as api_router
 from app.api.voice_routes import router as voice_router
+from app.api.receipt_routes import router as receipt_router
 from app.core.config import get_settings
 
 settings = get_settings()
@@ -69,3 +70,4 @@ def health_check():
 
 app.include_router(api_router)
 app.include_router(voice_router)
+app.include_router(receipt_router)

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Loader2, Mic, RefreshCw } from 'lucide-react';
+import { Check, Loader2, Mic, RefreshCw, ScanLine } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -183,6 +183,14 @@ export function AddEntryPage() {
           >
             <Mic className="h-3.5 w-3.5 text-emerald-500" />
             Use Voice
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/receipts')}
+            className="pw-btn-secondary py-2 text-xs"
+          >
+            <ScanLine className="h-3.5 w-3.5 text-sky-500" />
+            Scan Bill
           </button>
           <button
             type="button"

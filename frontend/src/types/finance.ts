@@ -300,3 +300,233 @@ export interface VoiceConfirmResponse {
   expenses: ExpenseRecord[];
   summary_message: string;
 }
+
+// ---------------------------------------------------------------------------
+// Phase 4A: Smart Receipt Capture, OCR & Purchase Tracking Types
+// ---------------------------------------------------------------------------
+export type ReceiptType = 'itemized' | 'payment_only';
+export type ReconciliationStatus = 'matched' | 'mismatch' | 'incomplete' | 'not_applicable';
+export type ItemConsistencyStatus = 'consistent' | 'inconsistent' | 'needs_review';
+export type UnitName = 'kg' | 'g' | 'l' | 'ml' | 'pcs' | 'pack' | 'dozen' | 'box' | 'other';
+
+export interface ReceiptStatus {
+  ocr_provider: string;
+  ocr_configured: boolean;
+  model: string;
+  max_files_per_receipt: number;
+  max_file_mb: number;
+  default_retain_file: boolean;
+  external_ai_disclosure: string;
+}
+
+export interface ReceiptFileMeta {
+  page_order: number;
+  file_sha256: string;
+  mime_type: 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
+  file_size_bytes: number;
+}
+
+export interface DuplicateExpenseCandidate {
+  expense_id: string;
+  description: string;
+  amount: string;
+  transaction_date: string;
+  payment_method: PaymentMethod;
+  entry_source: EntrySource;
+  match_strength: 'strong' | 'possible';
+  match_reason: string;
+}
+
+export interface DuplicateReceiptFileMatch {
+  receipt_id: string;
+  file_id: string;
+  file_sha256: string;
+  merchant_name: string | null;
+  receipt_date: string | null;
+  grand_total: string | null;
+}
+
+export interface ExtractedReceiptItemDraft {
+  temp_id: string;
+  raw_name: string;
+  normalized_name: string | null;
+  brand: string | null;
+  variant: string | null;
+  package_size: string | null;
+  package_unit: UnitName | null;
+  quantity: string | null;
+  quantity_unit: UnitName | null;
+  normalized_total_qty: string | null;
+  normalized_unit: 'kg' | 'l' | 'pcs' | null;
+  unit_price: string | null;
+  discount_amount: string | null;
+  tax_amount: string | null;
+  line_total: string | null;
+  category_id: string | null;
+  category: string | null;
+  classification: Classification | null;
+  is_grocery: boolean;
+  confidence: string | null;
+  consistency_status: ItemConsistencyStatus;
+  consistency_reason: string | null;
+  needs_clarification: boolean;
+  low_confidence_fields: string[];
+}
+
+export interface ExtractedReceiptDraft {
+  receipt_type: ReceiptType;
+  merchant_name: string | null;
+  invoice_number: string | null;
+  payment_reference_id: string | null;
+  receipt_date: string | null;
+  receipt_time: string | null;
+  receipt_timestamp: string | null;
+  currency: string;
+  subtotal: string | null;
+  tax_amount: string | null;
+  bill_discount_amount: string | null;
+  delivery_fee: string | null;
+  round_off: string | null;
+  grand_total: string | null;
+  line_totals_include_tax: boolean | null;
+  payment_method: PaymentMethod | null;
+  reconciliation_status: ReconciliationStatus;
+  expected_grand_total: string | null;
+  reconciliation_diff: string | null;
+  reconciliation_reason: string | null;
+  ocr_provider: string;
+  confidence: string | null;
+  needs_clarification: boolean;
+  low_confidence_fields: string[];
+  items: ExtractedReceiptItemDraft[];
+  notes: string | null;
+  external_ai_disclosure: string;
+  duplicate_file_matches: DuplicateReceiptFileMatch[];
+  duplicate_expense_candidates: DuplicateExpenseCandidate[];
+}
+
+export interface ReceiptExtractResponse {
+  draft: ExtractedReceiptDraft;
+  files_meta: ReceiptFileMeta[];
+}
+
+export interface ReceiptFileRecord {
+  id: string;
+  receipt_id: string;
+  page_order: number;
+  file_sha256: string;
+  mime_type: string;
+  file_size_bytes: number;
+  file_retained: boolean;
+  storage_delete_pending: boolean;
+  created_at: string;
+}
+
+export interface ReceiptItemRecord {
+  id: string;
+  receipt_id: string;
+  product_id: string | null;
+  raw_name: string;
+  normalized_name: string | null;
+  brand: string | null;
+  variant: string | null;
+  package_size: string | null;
+  package_unit: string | null;
+  quantity: string | null;
+  quantity_unit: string | null;
+  normalized_total_qty: string | null;
+  normalized_unit: string | null;
+  unit_price: string | null;
+  discount_amount: string | null;
+  tax_amount: string | null;
+  line_total: string | null;
+  category_id: string | null;
+  classification: string | null;
+  is_grocery: boolean;
+  confidence: string | null;
+  needs_clarification: boolean;
+  low_confidence_fields: string[];
+  created_at: string;
+}
+
+export interface ReceiptRecord {
+  id: string;
+  expense_id: string | null;
+  receipt_type: ReceiptType;
+  merchant_name: string | null;
+  invoice_number: string | null;
+  payment_reference_id: string | null;
+  receipt_date: string | null;
+  receipt_time: string | null;
+  receipt_timestamp: string | null;
+  currency: string;
+  subtotal: string | null;
+  tax_amount: string | null;
+  bill_discount_amount: string | null;
+  delivery_fee: string | null;
+  round_off: string | null;
+  grand_total: string | null;
+  line_totals_include_tax: boolean | null;
+  payment_method: string | null;
+  reconciliation_diff: string | null;
+  reconciliation_status: ReconciliationStatus;
+  ocr_provider: string;
+  confidence: string | null;
+  needs_clarification: boolean;
+  low_confidence_fields: string[];
+  status: string;
+  notes: string | null;
+  files: ReceiptFileRecord[];
+  items: ReceiptItemRecord[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PaginatedReceipts {
+  items: ReceiptRecord[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+export interface ReceiptConfirmResponse {
+  receipt: ReceiptRecord;
+  expense_id: string | null;
+  expense_created: boolean;
+  duplicate_prevented: boolean;
+  summary_message: string;
+}
+
+export interface PurchaseItemHistory {
+  id: string;
+  receipt_id: string;
+  merchant_name: string | null;
+  receipt_date: string | null;
+  product_id: string | null;
+  raw_name: string;
+  normalized_name: string | null;
+  brand: string | null;
+  variant: string | null;
+  package_size: string | null;
+  package_unit: string | null;
+  quantity: string | null;
+  quantity_unit: string | null;
+  normalized_total_qty: string | null;
+  normalized_unit: string | null;
+  unit_price: string | null;
+  discount_amount: string | null;
+  tax_amount: string | null;
+  line_total: string | null;
+  category_id: string | null;
+  classification: string | null;
+  is_grocery: boolean;
+}
+
+export interface PaginatedPurchaseItems {
+  items: PurchaseItemHistory[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}

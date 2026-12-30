@@ -28,6 +28,11 @@ class Settings(BaseSettings):
     voice_max_audio_mb: int = 10
     voice_rate_limit_per_minute: int = 20
 
+    # Phase 4A: Configurable Receipt OCR Engine
+    ocr_provider: str = "gemini"
+    ocr_max_files_per_receipt: int = 5
+    ocr_rate_limit_per_minute: int = 15
+
     @property
     def normalized_database_url(self) -> str:
         """Normalize Supabase postgres URIs to SQLAlchemy + psycopg v3 with SSL."""

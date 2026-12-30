@@ -20,6 +20,16 @@ import type {
   VoiceExtractResponse,
   VoiceStatus,
   ExtractedTransactionDraft,
+  PaginatedPurchaseItems,
+  PaginatedReceipts,
+  ReceiptConfirmResponse,
+  ReceiptExtractResponse,
+  ReceiptFileMeta,
+  ReceiptFileRecord,
+  ReceiptRecord,
+  ReceiptStatus,
+  ReceiptType,
+  UnitName,
 } from '../types/finance';
 
 const API_BASE = ((import.meta.env.VITE_API_URL as string) || 'http://localhost:8000/api/v1').replace(
@@ -318,4 +328,139 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ idempotency_key: idempotencyKey }),
     }),
+
+  // Phase 4A: Smart Receipts & Purchase Tracking
+  getReceiptStatus: () => request<ReceiptStatus>('/receipts/status'),
+  extractReceipt: async (files: File[], referenceDate?: string) => {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    const form = new FormData();
+    files.forEach((f) => form.append('files', f, f.name));
+    if (referenceDate) form.append('reference_date', referenceDate);
+
+    const res = await fetch(`${API_BASE}/receipts/extract`, {
+      method: 'POST',
+      headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {},
+      body: form,
+    });
+    const payload = await res.json().catch(() => null);
+    if (!res.ok) {
+      const detail =
+        payload && typeof payload === 'object' && 'detail' in payload
+          ? String((payload as { detail: unknown }).detail)
+          : `Receipt extraction failed (${res.status})`;
+      throw new ApiError(detail, res.status);
+    }
+    return payload as ReceiptExtractResponse;
+  },
+  confirmReceipt: (
+    idempotencyKey: string,
+    payload: {
+      receipt_type: ReceiptType;
+      expense_action: 'create_new' | 'link_existing' | 'none';
+      linked_expense_id?: string | null;
+      expense_category_id?: string | null;
+      expense_classification?: Classification | null;
+      expense_description?: string | null;
+      expense_date?: string | null;
+      merchant_name?: string | null;
+      invoice_number?: string | null;
+      payment_reference_id?: string | null;
+      receipt_date?: string | null;
+      receipt_time?: string | null;
+      subtotal?: string | null;
+      tax_amount?: string | null;
+      bill_discount_amount?: string | null;
+      delivery_fee?: string | null;
+      round_off?: string | null;
+      grand_total?: string | null;
+      line_totals_include_tax?: boolean | null;
+      payment_method?: PaymentMethod | null;
+      ocr_provider?: string;
+      confidence?: string | null;
+      notes?: string | null;
+      files_meta: ReceiptFileMeta[];
+      items: Array<{
+        raw_name: string;
+        normalized_name?: string | null;
+        brand?: string | null;
+        variant?: string | null;
+        package_size?: string | null;
+        package_unit?: UnitName | null;
+        quantity?: string | null;
+        quantity_unit?: UnitName | null;
+        unit_price?: string | null;
+        discount_amount?: string | null;
+        tax_amount?: string | null;
+        line_total?: string | null;
+        category_id?: string | null;
+        classification?: Classification | null;
+        is_grocery: boolean;
+        confidence?: string | null;
+        low_confidence_fields: string[];
+      }>;
+    },
+  ) =>
+    request<ReceiptConfirmResponse>('/receipts/confirm', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': idempotencyKey },
+      body: JSON.stringify({ ...payload, idempotency_key: idempotencyKey }),
+    }),
+  uploadReceiptFile: async (receiptId: string, file: File, pageOrder: number) => {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    const form = new FormData();
+    form.append('file', file, file.name);
+    form.append('page_order', String(pageOrder));
+    const res = await fetch(`${API_BASE}/receipts/${receiptId}/files`, {
+      method: 'POST',
+      headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {},
+      body: form,
+    });
+    const payload = await res.json().catch(() => null);
+    if (!res.ok) {
+      const detail =
+        payload && typeof payload === 'object' && 'detail' in payload
+          ? String((payload as { detail: unknown }).detail)
+          : `File upload failed (${res.status})`;
+      throw new ApiError(detail, res.status);
+    }
+    return payload as ReceiptFileRecord;
+  },
+  getReceiptFileSignedUrl: (receiptId: string, fileId: string) =>
+    request<{ signed_url: string; expires_in: number }>(
+      `/receipts/${receiptId}/files/${fileId}/url`,
+    ),
+  listReceipts: (params: {
+    receipt_type?: ReceiptType | '';
+    merchant?: string;
+    page?: number;
+    page_size?: number;
+  }) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+    });
+    return request<PaginatedReceipts>(`/receipts?${qs.toString()}`);
+  },
+  getReceipt: (id: string) => request<ReceiptRecord>(`/receipts/${id}`),
+  deleteReceipt: (id: string) =>
+    request<{ deleted: boolean; files_deleted?: number; pending_storage_deletes: number; detail?: string }>(
+      `/receipts/${id}`,
+      { method: 'DELETE' },
+    ),
+  listPurchaseItems: (params: {
+    search?: string;
+    is_grocery?: boolean;
+    page?: number;
+    page_size?: number;
+  }) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+    });
+    return request<PaginatedPurchaseItems>(`/purchases/items?${qs.toString()}`);
+  },
 };

@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   Plus,
   Mic,
+  ScanLine,
   ArrowLeftRight,
   PieChart,
   Target,
@@ -19,6 +20,7 @@ const SIDEBAR_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/add', label: 'Add Entry', icon: Plus },
   { to: '/voice', label: 'Voice Assistant', icon: Mic },
+  { to: '/receipts', label: 'Receipts', icon: ScanLine },
   { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight },
   { to: '/budgets', label: 'Budgets', icon: PieChart },
   { to: '/goals', label: 'Goals & Debt', icon: Target },
@@ -121,6 +123,13 @@ export function AppLayout() {
               aria-label="Voice Assistant"
             >
               <Mic className="h-4.5 w-4.5" />
+            </NavLink>
+            <NavLink
+              to="/receipts"
+              className="rounded-lg p-2 text-sky-500 hover:bg-sky-500/10"
+              aria-label="Scan Receipt"
+            >
+              <ScanLine className="h-4.5 w-4.5" />
             </NavLink>
             <NavLink
               to="/settings"

@@ -8,6 +8,7 @@ import {
   Receipt,
   Plus,
   Mic,
+  ScanLine,
   ArrowRight,
   AlertTriangle,
 } from 'lucide-react';
@@ -91,6 +92,10 @@ export function DashboardPage() {
           <Link to="/voice" className="pw-btn-secondary hidden sm:inline-flex" title="Add expenses by voice">
             <Mic className="h-4 w-4 text-emerald-500" />
             Voice
+          </Link>
+          <Link to="/receipts" className="pw-btn-secondary hidden md:inline-flex" title="Scan receipt or UPI slip">
+            <ScanLine className="h-4 w-4 text-sky-500" />
+            Scan
           </Link>
           <Link to="/add" className="pw-btn-primary hidden sm:inline-flex">
             <Plus className="h-4 w-4" />
