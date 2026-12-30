@@ -8,28 +8,48 @@ import { BrandLogo } from '../components/BrandLogo';
 type AuthMode = 'signin' | 'signup' | 'forgot' | 'reset';
 
 export function AuthPage() {
-  const { signIn, signUp, requestPasswordReset, updatePassword, signOut, isPasswordRecovery } =
-    useAuth();
+  const {
+    session,
+    signIn,
+    signUp,
+    requestPasswordReset,
+    updatePassword,
+    signOut,
+    isPasswordRecovery,
+    authError,
+    clearAuthError,
+  } = useAuth();
   const { showToast } = useToast();
 
-  const [mode, setMode] = useState<AuthMode>(isPasswordRecovery ? 'reset' : 'signin');
+  const [mode, setMode] = useState<AuthMode>(
+    isPasswordRecovery && session ? 'reset' : authError ? 'forgot' : 'signin',
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(authError);
   const [info, setInfo] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isPasswordRecovery) {
+    if (authError) {
+      setError(authError);
+      setMode('forgot');
+    } else if (isPasswordRecovery && session) {
       setMode('reset');
       setError(null);
       setInfo(null);
+    } else if (isPasswordRecovery && !session) {
+      setMode('forgot');
+      setError(
+        'This reset link has expired or did not include a valid session. Please request a fresh reset link below.',
+      );
     }
-  }, [isPasswordRecovery]);
+  }, [isPasswordRecovery, session, authError]);
 
   const switchMode = (next: AuthMode) => {
+    clearAuthError();
     setMode(next);
     setError(null);
     setInfo(null);
