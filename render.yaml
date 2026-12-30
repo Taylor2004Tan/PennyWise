@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: pennywise-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: APP_TIMEZONE
+        value: Asia/Kolkata
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: OCR_PROVIDER
+        value: gemini
+      - key: VOICE_STORE_TRANSCRIPT
+        value: "false"
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false

@@ -35,13 +35,16 @@ import { CategoryIconBadge } from '../components/CategoryIcon';
 
 const GLASS_TOOLTIP = {
   backgroundColor: 'rgba(8, 17, 14, 0.94)',
-  border: '1px solid rgba(92, 242, 160, 0.25)',
+  border: '1px solid rgba(92, 242, 160, 0.28)',
   borderRadius: '14px',
   fontSize: '12px',
   color: '#ecfdf5',
   boxShadow: '0 12px 30px rgba(0, 0, 0, 0.55)',
   backdropFilter: 'blur(12px)',
 };
+
+const TOOLTIP_ITEM_STYLE = { color: '#a7f3d0', fontWeight: 600 };
+const TOOLTIP_LABEL_STYLE = { color: '#ecfdf5', fontWeight: 700, marginBottom: '2px' };
 
 export function DashboardPage() {
   const { dataVersion } = useAuth();
@@ -290,7 +293,12 @@ export function DashboardPage() {
                         <Cell key={idx} fill={entry.color} stroke="none" />
                       ))}
                     </Pie>
-                    <Tooltip formatter={(val: number) => formatINR(val)} contentStyle={GLASS_TOOLTIP} />
+                    <Tooltip
+                      formatter={(val: number) => formatINR(val)}
+                      contentStyle={GLASS_TOOLTIP}
+                      itemStyle={TOOLTIP_ITEM_STYLE}
+                      labelStyle={TOOLTIP_LABEL_STYLE}
+                    />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
@@ -339,7 +347,13 @@ export function DashboardPage() {
                   <CartesianGrid strokeDasharray="3 3" stroke="#5cf2a0" opacity={0.08} />
                   <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#8fa399' }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 11, fill: '#8fa399' }} axisLine={false} tickLine={false} />
-                  <Tooltip formatter={(val: number) => [formatINR(val), 'Spent']} contentStyle={GLASS_TOOLTIP} />
+                  <Tooltip
+                    cursor={false}
+                    formatter={(val: number) => [formatINR(val), 'Spent']}
+                    contentStyle={GLASS_TOOLTIP}
+                    itemStyle={TOOLTIP_ITEM_STYLE}
+                    labelStyle={TOOLTIP_LABEL_STYLE}
+                  />
                   <Bar dataKey="amount" fill="url(#mintBar)" radius={[8, 8, 2, 2]} maxBarSize={32} />
                 </BarChart>
               </ResponsiveContainer>

@@ -412,13 +412,17 @@ export function AnalyticsPage() {
                   <XAxis dataKey="m" tick={{ fontSize: 11, fill: '#8fa399' }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 11, fill: '#8fa399' }} axisLine={false} tickLine={false} />
                   <Tooltip
+                    cursor={false}
                     contentStyle={{
                       backgroundColor: 'rgba(8, 17, 14, 0.94)',
-                      border: '1px solid rgba(92,242,160,0.25)',
+                      border: '1px solid rgba(92,242,160,0.28)',
                       borderRadius: '14px',
                       fontSize: '12px',
                       color: '#ecfdf5',
+                      boxShadow: '0 12px 30px rgba(0, 0, 0, 0.55)',
                     }}
+                    itemStyle={{ color: '#a7f3d0', fontWeight: 600 }}
+                    labelStyle={{ color: '#ecfdf5', fontWeight: 700, marginBottom: '2px' }}
                   />
                   <Bar dataKey="discounts" fill="#5cf2a0" radius={[6, 6, 0, 0]} name="Discounts (₹)" />
                   <Bar dataKey="cashback" fill="#2dd4bf" radius={[6, 6, 0, 0]} name="Cashback (₹)" />
@@ -512,13 +516,17 @@ export function AnalyticsPage() {
                       <XAxis dataKey="d" tick={{ fontSize: 11, fill: '#8fa399' }} axisLine={false} tickLine={false} />
                       <YAxis tick={{ fontSize: 11, fill: '#8fa399' }} axisLine={false} tickLine={false} />
                       <Tooltip
+                        cursor={{ stroke: 'rgba(92,242,160,0.35)', strokeWidth: 1 }}
                         contentStyle={{
                           backgroundColor: 'rgba(8, 17, 14, 0.94)',
-                          border: '1px solid rgba(92,242,160,0.25)',
+                          border: '1px solid rgba(92,242,160,0.28)',
                           borderRadius: '14px',
                           fontSize: '12px',
                           color: '#ecfdf5',
+                          boxShadow: '0 12px 30px rgba(0, 0, 0, 0.55)',
                         }}
+                        itemStyle={{ color: '#a7f3d0', fontWeight: 600 }}
+                        labelStyle={{ color: '#ecfdf5', fontWeight: 700, marginBottom: '2px' }}
                       />
                       <Line type="monotone" dataKey="price" stroke="#5cf2a0" strokeWidth={2.5} dot={{ r: 4, fill: '#5cf2a0' }} />
                     </LineChart>

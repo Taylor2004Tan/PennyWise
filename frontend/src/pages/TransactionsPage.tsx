@@ -169,11 +169,14 @@ export function TransactionsPage() {
                     formatter={(val: number) => formatINR(val)}
                     contentStyle={{
                       backgroundColor: 'rgba(8, 17, 14, 0.94)',
-                      border: '1px solid rgba(92,242,160,0.25)',
+                      border: '1px solid rgba(92,242,160,0.28)',
                       borderRadius: '12px',
                       fontSize: '12px',
                       color: '#ecfdf5',
+                      boxShadow: '0 12px 30px rgba(0, 0, 0, 0.55)',
                     }}
+                    itemStyle={{ color: '#a7f3d0', fontWeight: 600 }}
+                    labelStyle={{ color: '#ecfdf5', fontWeight: 700, marginBottom: '2px' }}
                   />
                 )}
               </PieChart>
