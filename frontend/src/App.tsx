@@ -18,7 +18,7 @@ import { BrandLogo } from './components/BrandLogo';
 import { Loader2 } from 'lucide-react';
 
 function AppRoutes() {
-  const { session, loading } = useAuth();
+  const { session, loading, isPasswordRecovery } = useAuth();
 
   if (loading) {
     return (
@@ -32,7 +32,7 @@ function AppRoutes() {
     );
   }
 
-  if (!session) {
+  if (!session || isPasswordRecovery) {
     return <AuthPage />;
   }
 

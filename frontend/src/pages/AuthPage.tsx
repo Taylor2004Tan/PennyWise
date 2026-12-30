@@ -1,23 +1,91 @@
-import React, { useState } from 'react';
-import { ShieldCheck, AlertTriangle, Loader2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ShieldCheck, AlertTriangle, Loader2, ArrowLeft, KeyRound, MailCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { isSupabaseConfigured } from '../services/supabase';
 import { BrandLogo } from '../components/BrandLogo';
 
+type AuthMode = 'signin' | 'signup' | 'forgot' | 'reset';
+
 export function AuthPage() {
-  const { signIn, signUp } = useAuth();
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const { signIn, signUp, requestPasswordReset, updatePassword, signOut, isPasswordRecovery } =
+    useAuth();
+  const { showToast } = useToast();
+
+  const [mode, setMode] = useState<AuthMode>(isPasswordRecovery ? 'reset' : 'signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (isPasswordRecovery) {
+      setMode('reset');
+      setError(null);
+      setInfo(null);
+    }
+  }, [isPasswordRecovery]);
+
+  const switchMode = (next: AuthMode) => {
+    setMode(next);
+    setError(null);
+    setInfo(null);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setInfo(null);
+
+    if (mode === 'forgot') {
+      if (!email.trim()) {
+        setError('Enter your registered email address.');
+        return;
+      }
+      setBusy(true);
+      try {
+        const res = await requestPasswordReset(email.trim());
+        if (res.error) {
+          setError(res.error);
+        } else {
+          setInfo(
+            'Password reset link sent! Check your email inbox (and spam folder) and click the link to set a new password.',
+          );
+        }
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    if (mode === 'reset') {
+      if (password.length < 6) {
+        setError('Your new password must be at least 6 characters.');
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError('Passwords do not match.');
+        return;
+      }
+      setBusy(true);
+      try {
+        const res = await updatePassword(password);
+        if (res.error) {
+          setError(res.error);
+        } else {
+          setPassword('');
+          setConfirmPassword('');
+          showToast('Password updated! You are now signed in.');
+        }
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
     if (!email.trim() || password.length < 6) {
       setError('Enter a valid email and a password of at least 6 characters.');
       return;
@@ -69,36 +137,63 @@ export function AuthPage() {
         )}
 
         <div className="pw-card p-6 sm:p-8">
-          <div className="pw-glass-pill mb-6 grid grid-cols-2 rounded-full p-1">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('signin');
-                setError(null);
-              }}
-              className={`rounded-full py-2 text-sm font-bold transition-all ${
-                mode === 'signin'
-                  ? 'bg-mint-400 text-obsidian-950 shadow-mint-sm'
-                  : 'text-sage-500 dark:text-sage-400'
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('signup');
-                setError(null);
-              }}
-              className={`rounded-full py-2 text-sm font-bold transition-all ${
-                mode === 'signup'
-                  ? 'bg-mint-400 text-obsidian-950 shadow-mint-sm'
-                  : 'text-sage-500 dark:text-sage-400'
-              }`}
-            >
-              Create Account
-            </button>
-          </div>
+          {(mode === 'signin' || mode === 'signup') && (
+            <div className="pw-glass-pill mb-6 grid grid-cols-2 rounded-full p-1">
+              <button
+                type="button"
+                onClick={() => switchMode('signin')}
+                className={`rounded-full py-2 text-sm font-bold transition-all ${
+                  mode === 'signin'
+                    ? 'bg-mint-400 text-obsidian-950 shadow-mint-sm'
+                    : 'text-sage-500 dark:text-sage-400'
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode('signup')}
+                className={`rounded-full py-2 text-sm font-bold transition-all ${
+                  mode === 'signup'
+                    ? 'bg-mint-400 text-obsidian-950 shadow-mint-sm'
+                    : 'text-sage-500 dark:text-sage-400'
+                }`}
+              >
+                Create Account
+              </button>
+            </div>
+          )}
+
+          {mode === 'forgot' && (
+            <div className="mb-5 space-y-1.5">
+              <button
+                type="button"
+                onClick={() => switchMode('signin')}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-mint-500 hover:underline"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> Back to Sign In
+              </button>
+              <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
+                <MailCheck className="h-5 w-5 text-mint-400" />
+                Reset Password
+              </h2>
+              <p className="text-xs text-sage-500 dark:text-sage-400">
+                Enter your account email and we&apos;ll send you a secure reset link via Supabase Auth.
+              </p>
+            </div>
+          )}
+
+          {mode === 'reset' && (
+            <div className="mb-5 space-y-1.5">
+              <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
+                <KeyRound className="h-5 w-5 text-mint-400" />
+                Set New Password
+              </h2>
+              <p className="text-xs text-sage-500 dark:text-sage-400">
+                Choose a new password (at least 6 characters) to regain access to your account.
+              </p>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === 'signup' && (
@@ -114,32 +209,65 @@ export function AuthPage() {
               </div>
             )}
 
-            <div>
-              <label className="pw-label">Email</label>
-              <input
-                type="email"
-                className="pw-input"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="email"
-              />
-            </div>
+            {mode !== 'reset' && (
+              <div>
+                <label className="pw-label">Email</label>
+                <input
+                  type="email"
+                  className="pw-input"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                />
+              </div>
+            )}
 
-            <div>
-              <label className="pw-label">Password</label>
-              <input
-                type="password"
-                className="pw-input"
-                placeholder="Minimum 6 characters"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={6}
-                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-              />
-            </div>
+            {(mode === 'signin' || mode === 'signup' || mode === 'reset') && (
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label className="pw-label mb-0">
+                    {mode === 'reset' ? 'New Password' : 'Password'}
+                  </label>
+                  {mode === 'signin' && (
+                    <button
+                      type="button"
+                      onClick={() => switchMode('forgot')}
+                      className="text-[11px] font-semibold text-emerald-600 hover:underline dark:text-mint-400"
+                    >
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
+                <input
+                  type="password"
+                  className="pw-input"
+                  placeholder="Minimum 6 characters"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  minLength={6}
+                  autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                />
+              </div>
+            )}
+
+            {mode === 'reset' && (
+              <div>
+                <label className="pw-label">Confirm New Password</label>
+                <input
+                  type="password"
+                  className="pw-input"
+                  placeholder="Re-enter your new password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                />
+              </div>
+            )}
 
             {error && (
               <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-600 dark:text-rose-300">
@@ -158,8 +286,24 @@ export function AuthPage() {
               className="pw-btn-primary w-full py-3"
             >
               {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-              {mode === 'signin' ? 'Sign In to PennyWise' : 'Create My Account'}
+              {mode === 'signin' && 'Sign In to PennyWise'}
+              {mode === 'signup' && 'Create My Account'}
+              {mode === 'forgot' && 'Send Reset Link'}
+              {mode === 'reset' && 'Update Password'}
             </button>
+
+            {mode === 'reset' && (
+              <button
+                type="button"
+                onClick={async () => {
+                  await signOut();
+                  switchMode('signin');
+                }}
+                className="pw-btn-secondary w-full py-2.5 text-xs"
+              >
+                Cancel &amp; Back to Sign In
+              </button>
+            )}
           </form>
 
           <div className="mt-6 flex items-center justify-center gap-1.5 text-[11px] text-sage-500 dark:text-sage-400">
