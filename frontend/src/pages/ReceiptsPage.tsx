@@ -466,16 +466,16 @@ export function ReceiptsPage() {
     <div className="space-y-5">
       <div>
         <h2 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight">
-          <ScanLine className="h-6 w-6 text-sky-400" />
+          <ScanLine className="h-6 w-6 text-mint-400" />
           Smart Receipts
         </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-sage-500 dark:text-sage-400">
           Scan grocery bills, printed receipts, PDF invoices, or UPI screenshots.
         </p>
       </div>
 
       {/* Tabs */}
-      <div className="grid grid-cols-3 rounded-2xl border border-slate-200 bg-white p-1.5 dark:border-slate-800 dark:bg-navy-900">
+      <div className="pw-glass-pill grid grid-cols-3 rounded-full p-1">
         {([
           ['scan', 'Scan Receipt', Camera],
           ['history', 'History', ReceiptIcon],
@@ -485,8 +485,10 @@ export function ReceiptsPage() {
             key={key}
             type="button"
             onClick={() => setTab(key)}
-            className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition-all sm:text-sm ${
-              tab === key ? 'bg-emerald-600 text-white' : 'text-slate-500 dark:text-slate-400'
+            className={`flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-bold transition-all sm:text-sm ${
+              tab === key
+                ? 'bg-mint-400 text-obsidian-950 shadow-mint-sm'
+                : 'text-sage-500 hover:text-slate-900 dark:text-sage-400 dark:hover:text-white'
             }`}
           >
             <Icon className="h-4 w-4" />
@@ -538,7 +540,7 @@ export function ReceiptsPage() {
                 <button
                   type="button"
                   onClick={() => cameraRef.current?.click()}
-                  className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-emerald-500/40 bg-emerald-500/5 px-4 py-8 text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400 transition-colors"
+                  className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-mint-400/45 bg-mint-400/[0.06] px-4 py-8 text-emerald-700 hover:bg-mint-400/[0.12] dark:text-mint-300 transition-colors"
                 >
                   <Camera className="h-8 w-8" />
                   <span className="text-sm font-bold">Take Photo</span>
@@ -547,7 +549,7 @@ export function ReceiptsPage() {
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-sky-500/40 bg-sky-500/5 px-4 py-8 text-sky-600 hover:bg-sky-500/10 dark:text-sky-400 transition-colors"
+                  className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-teal-400/45 bg-teal-400/[0.06] px-4 py-8 text-teal-700 hover:bg-teal-400/[0.12] dark:text-teal-300 transition-colors"
                 >
                   <Upload className="h-8 w-8" />
                   <span className="text-sm font-bold">Upload Images / PDF</span>

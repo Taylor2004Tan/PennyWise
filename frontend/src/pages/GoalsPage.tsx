@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Target, CreditCard, Plus, Trash2, Sparkles, CheckCircle2, X } from 'lucide-react';
+import { Target, CreditCard, Plus, Trash2, CheckCircle2, X } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -67,20 +67,20 @@ export function GoalsPage() {
   const totalSaved = goals.reduce((sum, g) => sum + toNumber(g.current_amount), 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-extrabold tracking-tight">Financial Goals & Debt</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <h2 className="text-2xl font-extrabold tracking-tight">Goals &amp; Debt</h2>
+          <p className="text-xs text-sage-500 dark:text-sage-400">
             Debt repayments are tracked separately from expenses to prevent double counting.
           </p>
         </div>
         <button
           type="button"
           onClick={() => (tab === 'debts' ? setShowDebtForm(true) : setShowGoalForm(true))}
-          className="pw-btn-primary text-xs sm:text-sm"
+          className="pw-btn-primary py-2 text-xs"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-3.5 w-3.5" />
           {tab === 'debts' ? 'Add Debt' : 'Add Goal'}
         </button>
       </div>
@@ -88,32 +88,30 @@ export function GoalsPage() {
       {/* Summary Strip */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <div className="pw-card p-4">
-          <p className="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-sage-500 dark:text-sage-400">
             Outstanding Debt
           </p>
-          <p className="mt-1 text-xl font-extrabold tabular-nums text-rose-500">
+          <p className="mt-1 text-xl font-extrabold tabular-nums text-rose-500 dark:text-rose-400">
             {formatINR(totalDebt)}
           </p>
         </div>
         <div className="pw-card p-4">
-          <p className="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-sage-500 dark:text-sage-400">
             Total Saved in Goals
           </p>
-          <p className="mt-1 text-xl font-extrabold tabular-nums text-emerald-500">
+          <p className="mt-1 text-xl font-extrabold tabular-nums text-emerald-600 dark:text-mint-400">
             {formatINR(totalSaved)}
           </p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="grid grid-cols-2 rounded-2xl border border-slate-200 bg-white p-1.5 dark:border-slate-800 dark:bg-navy-900">
+      <div className="pw-glass-pill grid grid-cols-2 rounded-full p-1">
         <button
           type="button"
           onClick={() => setTab('debts')}
-          className={`flex items-center justify-center gap-2 rounded-xl py-2 text-sm font-bold transition-all ${
-            tab === 'debts'
-              ? 'bg-emerald-600 text-white'
-              : 'text-slate-500 dark:text-slate-400'
+          className={`flex items-center justify-center gap-2 rounded-full py-2 text-xs font-bold transition-all sm:text-sm ${
+            tab === 'debts' ? 'bg-mint-400 text-obsidian-950 shadow-mint-sm' : 'text-sage-500 dark:text-sage-400'
           }`}
         >
           <CreditCard className="h-4 w-4" />
@@ -122,10 +120,8 @@ export function GoalsPage() {
         <button
           type="button"
           onClick={() => setTab('goals')}
-          className={`flex items-center justify-center gap-2 rounded-xl py-2 text-sm font-bold transition-all ${
-            tab === 'goals'
-              ? 'bg-emerald-600 text-white'
-              : 'text-slate-500 dark:text-slate-400'
+          className={`flex items-center justify-center gap-2 rounded-full py-2 text-xs font-bold transition-all sm:text-sm ${
+            tab === 'goals' ? 'bg-mint-400 text-obsidian-950 shadow-mint-sm' : 'text-sage-500 dark:text-sage-400'
           }`}
         >
           <Target className="h-4 w-4" />
@@ -140,9 +136,9 @@ export function GoalsPage() {
           <EmptyState
             icon={<CreditCard className="h-5 w-5" />}
             title="No debts recorded"
-            description="When you're ready, add your ₹7,000 debt with its exact lender, optional interest rate, and due date."
+            description="Add any outstanding debt with its exact lender, optional interest rate, and due date."
             action={
-              <button type="button" onClick={() => setShowDebtForm(true)} className="pw-btn-primary text-xs">
+              <button type="button" onClick={() => setShowDebtForm(true)} className="pw-btn-primary py-2 text-xs">
                 <Plus className="h-3.5 w-3.5" /> Add Debt
               </button>
             }
@@ -156,12 +152,12 @@ export function GoalsPage() {
                     <div className="flex items-center gap-2">
                       <h3 className="text-base font-bold">{debt.name}</h3>
                       {debt.is_paid_off && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-500">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-mint-400/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-mint-300">
                           <CheckCircle2 className="h-3 w-3" /> Paid Off
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    <p className="mt-0.5 text-xs text-sage-500 dark:text-sage-400">
                       {debt.lender ? `${debt.lender} • ` : ''}
                       {debt.interest_rate ? `${debt.interest_rate}% interest • ` : ''}
                       {debt.due_date ? `Due ${formatDateIST(debt.due_date)}` : 'No due date set'}
@@ -169,18 +165,14 @@ export function GoalsPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     {!debt.is_paid_off && (
-                      <button
-                        type="button"
-                        onClick={() => setRepayDebt(debt)}
-                        className="pw-btn-primary py-2 text-xs"
-                      >
+                      <button type="button" onClick={() => setRepayDebt(debt)} className="pw-btn-primary py-2 text-xs">
                         Record Repayment
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => setDeleteTarget({ kind: 'debt', id: debt.id, name: debt.name })}
-                      className="rounded-lg p-2 text-slate-400 hover:bg-rose-500/10 hover:text-rose-500"
+                      className="rounded-full p-2 text-sage-400 hover:bg-rose-500/15 hover:text-rose-400"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -188,42 +180,42 @@ export function GoalsPage() {
                 </div>
 
                 <div className="mt-4">
-                  <div className="mb-1 flex justify-between text-xs tabular-nums">
+                  <div className="mb-1.5 flex justify-between text-xs tabular-nums">
                     <span>
-                      Remaining: <strong className="text-rose-500">{formatINR(debt.current_balance)}</strong>
+                      Remaining: <strong className="text-rose-400">{formatINR(debt.current_balance)}</strong>
                     </span>
-                    <span className="text-slate-500 dark:text-slate-400">
+                    <span className="text-sage-500 dark:text-sage-400">
                       Initial: {formatINR(debt.initial_balance)} ({toNumber(debt.progress_pct).toFixed(1)}% paid)
                     </span>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-navy-800">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-emerald-950/15 dark:bg-white/[0.08]">
                     <div
-                      className="h-full rounded-full bg-emerald-500 transition-all"
+                      className="h-full rounded-full bg-mint-400 shadow-mint-sm transition-all"
                       style={{ width: `${Math.min(100, toNumber(debt.progress_pct))}%` }}
                     />
                   </div>
                 </div>
 
                 {debt.payments.length > 0 && (
-                  <div className="mt-4 border-t border-slate-200/70 pt-3 dark:border-slate-800">
-                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <div className="mt-4 border-t border-emerald-900/10 pt-3 dark:border-mint-300/10">
+                    <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-sage-500 dark:text-sage-400">
                       Repayment History ({debt.payments.length})
                     </p>
                     <div className="space-y-1.5">
                       {debt.payments.map((p) => (
                         <div key={p.id} className="flex items-center justify-between text-xs">
-                          <span className="text-slate-500 dark:text-slate-400">
+                          <span className="text-sage-500 dark:text-sage-400">
                             {formatDateIST(p.payment_date)} • {PAYMENT_METHOD_LABELS[p.payment_method]}
                             {p.notes ? ` — ${p.notes}` : ''}
                           </span>
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-emerald-500 tabular-nums">
+                            <span className="font-bold text-emerald-600 dark:text-mint-400 tabular-nums">
                               {formatINR(p.amount)}
                             </span>
                             <button
                               type="button"
                               onClick={() => handleDeletePayment(debt.id, p.id)}
-                              className="text-slate-400 hover:text-rose-500"
+                              className="text-sage-400 hover:text-rose-400"
                               title="Undo repayment"
                             >
                               <X className="h-3.5 w-3.5" />
@@ -244,7 +236,7 @@ export function GoalsPage() {
           title="No savings goals yet"
           description="Create goals like Emergency Fund, Travel, or New Phone to track your progress."
           action={
-            <button type="button" onClick={() => setShowGoalForm(true)} className="pw-btn-primary text-xs">
+            <button type="button" onClick={() => setShowGoalForm(true)} className="pw-btn-primary py-2 text-xs">
               <Plus className="h-3.5 w-3.5" /> Add Savings Goal
             </button>
           }
@@ -256,32 +248,32 @@ export function GoalsPage() {
               <div className="flex items-start justify-between">
                 <div>
                   <h3 className="text-base font-bold">{g.name}</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-sage-500 dark:text-sage-400">
                     {g.target_date ? `Target: ${formatDateIST(g.target_date)}` : 'Flexible timeline'}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDeleteTarget({ kind: 'goal', id: g.id, name: g.name })}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-500/10 hover:text-rose-500"
+                  className="rounded-full p-1.5 text-sage-400 hover:bg-rose-500/15 hover:text-rose-400"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
               <div className="mt-4">
-                <div className="mb-1 flex justify-between text-xs tabular-nums">
-                  <span className="font-bold text-emerald-500">{formatINR(g.current_amount)}</span>
-                  <span className="text-slate-500 dark:text-slate-400">
+                <div className="mb-1.5 flex justify-between text-xs tabular-nums">
+                  <span className="font-bold text-emerald-600 dark:text-mint-400">{formatINR(g.current_amount)}</span>
+                  <span className="text-sage-500 dark:text-sage-400">
                     of {formatINR(g.target_amount)} ({toNumber(g.progress_pct).toFixed(1)}%)
                   </span>
                 </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-navy-800">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-emerald-950/15 dark:bg-white/[0.08]">
                   <div
-                    className="h-full rounded-full bg-emerald-500 transition-all"
+                    className="h-full rounded-full bg-mint-400 shadow-mint-sm transition-all"
                     style={{ width: `${Math.min(100, toNumber(g.progress_pct))}%` }}
                   />
                 </div>
-                <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                <p className="mt-2 text-[11px] text-sage-500 dark:text-sage-400 tabular-nums">
                   {g.is_completed ? 'Goal completed!' : `${formatINR(g.remaining_amount)} left to reach target`}
                 </p>
               </div>
@@ -290,37 +282,17 @@ export function GoalsPage() {
         </div>
       )}
 
-      {/* Phase 2 Placeholder Banner */}
-      <div className="pw-card flex items-start gap-3 border-sky-500/20 bg-sky-500/5 p-4">
-        <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-sky-400" />
-        <div>
-          <p className="text-xs font-bold text-sky-400">Coming in Phase 2</p>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            AI-powered debt payoff strategies, personalized savings recommendations, and voice-based
-            expense entry will plug directly into this foundation in Phase 2.
-          </p>
-        </div>
-      </div>
-
       {showDebtForm && (
         <AddDebtModal
           onClose={() => setShowDebtForm(false)}
-          onSaved={() => {
-            setShowDebtForm(false);
-            bumpDataVersion();
-            showToast('Debt recorded.');
-          }}
+          onSaved={() => { setShowDebtForm(false); bumpDataVersion(); showToast('Debt recorded.'); }}
         />
       )}
 
       {showGoalForm && (
         <AddGoalModal
           onClose={() => setShowGoalForm(false)}
-          onSaved={() => {
-            setShowGoalForm(false);
-            bumpDataVersion();
-            showToast('Savings goal created.');
-          }}
+          onSaved={() => { setShowGoalForm(false); bumpDataVersion(); showToast('Savings goal created.'); }}
         />
       )}
 
@@ -328,11 +300,7 @@ export function GoalsPage() {
         <RepayDebtModal
           debt={repayDebt}
           onClose={() => setRepayDebt(null)}
-          onSaved={() => {
-            setRepayDebt(null);
-            bumpDataVersion();
-            showToast('Repayment recorded!');
-          }}
+          onSaved={() => { setRepayDebt(null); bumpDataVersion(); showToast('Repayment recorded!'); }}
         />
       )}
 
@@ -385,11 +353,11 @@ function AddDebtModal({ onClose, onSaved }: { onClose: () => void; onSaved: () =
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-md">
       <form onSubmit={submit} className="pw-card w-full max-w-md space-y-4 p-5">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold">Add Debt</h3>
-          <button type="button" onClick={onClose}><X className="h-4 w-4" /></button>
+          <h3 className="text-base font-extrabold">Add Debt</h3>
+          <button type="button" onClick={onClose} className="rounded-full p-1 hover:bg-white/10"><X className="h-4 w-4" /></button>
         </div>
         <div>
           <label className="pw-label">Debt Name</label>
@@ -461,11 +429,11 @@ function AddGoalModal({ onClose, onSaved }: { onClose: () => void; onSaved: () =
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-md">
       <form onSubmit={submit} className="pw-card w-full max-w-md space-y-4 p-5">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold">Add Savings Goal</h3>
-          <button type="button" onClick={onClose}><X className="h-4 w-4" /></button>
+          <h3 className="text-base font-extrabold">Add Savings Goal</h3>
+          <button type="button" onClick={onClose} className="rounded-full p-1 hover:bg-white/10"><X className="h-4 w-4" /></button>
         </div>
         <div>
           <label className="pw-label">Goal Name</label>
@@ -498,15 +466,7 @@ function AddGoalModal({ onClose, onSaved }: { onClose: () => void; onSaved: () =
   );
 }
 
-function RepayDebtModal({
-  debt,
-  onClose,
-  onSaved,
-}: {
-  debt: Debt;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
+function RepayDebtModal({ debt, onClose, onSaved }: { debt: Debt; onClose: () => void; onSaved: () => void }) {
   const { showToast } = useToast();
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayIST());
@@ -538,14 +498,14 @@ function RepayDebtModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-md">
       <form onSubmit={submit} className="pw-card w-full max-w-sm space-y-4 p-5">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold">Record Repayment</h3>
-          <button type="button" onClick={onClose}><X className="h-4 w-4" /></button>
+          <h3 className="text-base font-extrabold">Record Repayment</h3>
+          <button type="button" onClick={onClose} className="rounded-full p-1 hover:bg-white/10"><X className="h-4 w-4" /></button>
         </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          {debt.name} • Outstanding: <strong>{formatINR(debt.current_balance)}</strong>
+        <p className="text-xs text-sage-500 dark:text-sage-400">
+          {debt.name} • Outstanding: <strong className="text-rose-400">{formatINR(debt.current_balance)}</strong>
         </p>
         <div>
           <label className="pw-label">Repayment Amount (₹)</label>

@@ -38,17 +38,17 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-sm font-medium shadow-lg backdrop-blur-md transition-all ${
+            className={`pointer-events-auto flex items-start gap-2.5 rounded-2xl border px-3.5 py-3 text-sm font-medium shadow-card backdrop-blur-xl transition-all ${
               t.type === 'success'
-                ? 'border-emerald-500/30 bg-emerald-950/90 text-emerald-100'
+                ? 'border-mint-400/35 bg-obsidian-900/90 text-emerald-50'
                 : t.type === 'error'
-                  ? 'border-rose-500/30 bg-rose-950/90 text-rose-100'
-                  : 'border-sky-500/30 bg-navy-900/95 text-slate-100'
+                  ? 'border-rose-400/35 bg-[#1c0a0f]/92 text-rose-100'
+                  : 'border-teal-400/35 bg-obsidian-900/92 text-slate-100'
             }`}
           >
-            {t.type === 'success' && <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />}
+            {t.type === 'success' && <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-mint-400" />}
             {t.type === 'error' && <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />}
-            {t.type === 'info' && <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />}
+            {t.type === 'info' && <Info className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" />}
             <span className="flex-1">{t.message}</span>
             <button onClick={() => dismiss(t.id)} className="opacity-70 hover:opacity-100">
               <X className="h-4 w-4" />

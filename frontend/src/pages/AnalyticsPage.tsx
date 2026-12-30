@@ -24,15 +24,13 @@ import {
   Tooltip,
 } from 'recharts';
 import { supabase } from '../services/supabase';
-import { api } from '../services/api';
+import { api, API_BASE } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import type { Category } from '../types/finance';
 import { currentMonthIST, formatDateIST, formatINR, toNumber } from '../utils/format';
 import { MonthPicker } from '../components/MonthPicker';
 import { EmptyState, LoadingSpinner } from '../components/UiStates';
-
-const API_BASE = ((import.meta.env.VITE_API_URL as string) || 'http://localhost:8000/api/v1').replace(/\/$/, '');
 
 async function authedGet<T>(path: string): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession();
@@ -298,7 +296,7 @@ export function AnalyticsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 dark:border-slate-800 dark:bg-navy-900 sm:grid-cols-4">
+      <div className="pw-glass-pill grid grid-cols-2 gap-1 rounded-2xl p-1 sm:grid-cols-4 sm:rounded-full">
         {([
           ['overview', 'Insights', TrendingUp],
           ['discounts', 'Discounts', Tag],
@@ -309,8 +307,10 @@ export function AnalyticsPage() {
             key={key}
             type="button"
             onClick={() => setTab(key)}
-            className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition-all ${
-              tab === key ? 'bg-emerald-600 text-white' : 'text-slate-500 dark:text-slate-400'
+            className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition-all sm:rounded-full ${
+              tab === key
+                ? 'bg-mint-400 text-obsidian-950 shadow-mint-sm'
+                : 'text-sage-500 hover:text-slate-900 dark:text-sage-400 dark:hover:text-white'
             }`}
           >
             <Icon className="h-4 w-4" />
@@ -408,12 +408,20 @@ export function AnalyticsPage() {
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={discAnalytics.monthly_trend.map((t) => ({ m: t.month.slice(5), discounts: toNumber(t.discounts), cashback: toNumber(t.cashback) }))}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.25} />
-                  <XAxis dataKey="m" tick={{ fontSize: 11, fill: '#94a3b8' }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} />
-                  <Tooltip />
-                  <Bar dataKey="discounts" fill="#10b981" radius={[4, 4, 0, 0]} name="Discounts (₹)" />
-                  <Bar dataKey="cashback" fill="#38bdf8" radius={[4, 4, 0, 0]} name="Cashback (₹)" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#5cf2a0" opacity={0.08} />
+                  <XAxis dataKey="m" tick={{ fontSize: 11, fill: '#8fa399' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: '#8fa399' }} axisLine={false} tickLine={false} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: 'rgba(8, 17, 14, 0.94)',
+                      border: '1px solid rgba(92,242,160,0.25)',
+                      borderRadius: '14px',
+                      fontSize: '12px',
+                      color: '#ecfdf5',
+                    }}
+                  />
+                  <Bar dataKey="discounts" fill="#5cf2a0" radius={[6, 6, 0, 0]} name="Discounts (₹)" />
+                  <Bar dataKey="cashback" fill="#2dd4bf" radius={[6, 6, 0, 0]} name="Cashback (₹)" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -500,11 +508,19 @@ export function AnalyticsPage() {
                 <div className="h-52 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={priceHistory.points.filter((p) => p.unit_price_per_normalized_unit).map((p) => ({ d: p.date || '', price: toNumber(p.unit_price_per_normalized_unit) }))}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.25} />
-                      <XAxis dataKey="d" tick={{ fontSize: 11, fill: '#94a3b8' }} />
-                      <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} />
-                      <Tooltip />
-                      <Line type="monotone" dataKey="price" stroke="#10b981" strokeWidth={2.5} dot={{ r: 4 }} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#5cf2a0" opacity={0.08} />
+                      <XAxis dataKey="d" tick={{ fontSize: 11, fill: '#8fa399' }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fontSize: 11, fill: '#8fa399' }} axisLine={false} tickLine={false} />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: 'rgba(8, 17, 14, 0.94)',
+                          border: '1px solid rgba(92,242,160,0.25)',
+                          borderRadius: '14px',
+                          fontSize: '12px',
+                          color: '#ecfdf5',
+                        }}
+                      />
+                      <Line type="monotone" dataKey="price" stroke="#5cf2a0" strokeWidth={2.5} dot={{ r: 4, fill: '#5cf2a0' }} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -549,7 +565,7 @@ export function AnalyticsPage() {
 function MetricBox({ label, value, accent = '' }: { label: string; value: string; accent?: string }) {
   return (
     <div className="pw-card p-4">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</p>
+      <p className="text-[10px] font-bold uppercase tracking-wider text-sage-500 dark:text-sage-400">{label}</p>
       <p className={`mt-1 text-lg font-extrabold tabular-nums ${accent}`}>{value}</p>
     </div>
   );

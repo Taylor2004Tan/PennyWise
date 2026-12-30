@@ -8,52 +8,230 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  body {
+    min-height: 100vh;
+    background-color: #eef4f1;
+    background-image:
+      radial-gradient(60% 42% at 50% -10%, rgba(52, 211, 153, 0.22) 0%, transparent 65%),
+      radial-gradient(45% 38% at 96% 18%, rgba(16, 185, 129, 0.12) 0%, transparent 60%),
+      radial-gradient(48% 40% at 4% 88%, rgba(110, 231, 183, 0.16) 0%, transparent 60%),
+      linear-gradient(to right, rgba(6, 40, 27, 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(6, 40, 27, 0.035) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 38px 38px, 38px 38px;
+    background-attachment: fixed;
+  }
+
+  .dark body {
+    background-color: #060a09;
+    background-image:
+      radial-gradient(58% 42% at 50% -8%, rgba(52, 211, 153, 0.18) 0%, rgba(16, 185, 129, 0.05) 45%, transparent 72%),
+      radial-gradient(42% 38% at 94% 24%, rgba(92, 242, 160, 0.11) 0%, transparent 62%),
+      radial-gradient(45% 42% at 8% 82%, rgba(16, 185, 129, 0.09) 0%, transparent 65%),
+      linear-gradient(to right, rgba(92, 242, 160, 0.038) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(92, 242, 160, 0.038) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 38px 38px, 38px 38px;
+    background-attachment: fixed;
+  }
+
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
 }
 
 @layer components {
-  .pw-card {
-    @apply rounded-2xl border border-slate-200/80 bg-white shadow-card-light
-           dark:border-slate-800/80 dark:bg-navy-900 dark:shadow-card
-           transition-colors duration-200;
+  /* Core frosted glass surface with diagonal specular sheen & hairline rim */
+  .pw-card,
+  .pw-glass {
+    @apply relative rounded-[22px] transition-all duration-200;
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(244, 252, 248, 0.62) 48%,
+      rgba(232, 248, 240, 0.72) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    box-shadow:
+      0 10px 30px -14px rgba(6, 40, 27, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      inset 0 -1px 0 rgba(16, 185, 129, 0.06);
+    backdrop-filter: blur(20px) saturate(145%);
+    -webkit-backdrop-filter: blur(20px) saturate(145%);
+  }
+
+  .dark .pw-card,
+  .dark .pw-glass {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.075) 0%,
+      rgba(16, 32, 26, 0.56) 40%,
+      rgba(10, 20, 17, 0.66) 72%,
+      rgba(92, 242, 160, 0.045) 100%
+    );
+    border: 1px solid rgba(190, 247, 218, 0.13);
+    box-shadow:
+      0 16px 42px -16px rgba(0, 0, 0, 0.62),
+      inset 0 1px 0 rgba(225, 255, 240, 0.14),
+      inset 1px 0 0 rgba(225, 255, 240, 0.05);
+    backdrop-filter: blur(22px) saturate(145%);
+    -webkit-backdrop-filter: blur(22px) saturate(145%);
+  }
+
+  /* Higher-emphasis hero frosted glass */
+  .pw-glass-strong {
+    @apply relative rounded-[26px] transition-all duration-200;
+    background: linear-gradient(
+      135deg,
+      rgba(11, 34, 26, 0.92) 0%,
+      rgba(8, 22, 17, 0.88) 55%,
+      rgba(15, 48, 35, 0.82) 100%
+    );
+    border: 1px solid rgba(134, 239, 172, 0.22);
+    box-shadow:
+      0 22px 54px -18px rgba(0, 0, 0, 0.72),
+      0 0 38px -12px rgba(92, 242, 160, 0.18),
+      inset 0 1px 0 rgba(220, 255, 236, 0.2);
+    backdrop-filter: blur(24px) saturate(150%);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+  }
+
+  /* Smoked glass floating nav / pill chrome */
+  .pw-glass-pill {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.84) 0%,
+      rgba(237, 248, 242, 0.76) 100%
+    );
+    border: 1px solid rgba(16, 185, 129, 0.18);
+    box-shadow:
+      0 12px 32px -10px rgba(6, 40, 27, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(26px) saturate(160%);
+    -webkit-backdrop-filter: blur(26px) saturate(160%);
+  }
+
+  .dark .pw-glass-pill {
+    background: linear-gradient(
+      135deg,
+      rgba(20, 38, 31, 0.78) 0%,
+      rgba(8, 15, 13, 0.84) 100%
+    );
+    border: 1px solid rgba(190, 247, 218, 0.16);
+    box-shadow:
+      0 18px 44px -10px rgba(0, 0, 0, 0.78),
+      inset 0 1px 0 rgba(225, 255, 240, 0.16);
+    backdrop-filter: blur(28px) saturate(160%);
+    -webkit-backdrop-filter: blur(28px) saturate(160%);
   }
 
   .pw-input {
-    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900
-           placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20
-           dark:border-slate-700 dark:bg-navy-950/70 dark:text-slate-100 dark:placeholder:text-slate-500
-           transition-colors;
+    @apply w-full rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400
+           focus:outline-none focus:ring-2 focus:ring-mint-400/35
+           dark:text-slate-100 dark:placeholder:text-sage-400/60 transition-all;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(16, 185, 129, 0.18);
+  }
+
+  .dark .pw-input {
+    background: rgba(6, 13, 10, 0.62);
+    border: 1px solid rgba(180, 240, 210, 0.14);
+  }
+
+  .pw-input:focus {
+    border-color: rgba(92, 242, 160, 0.58);
+  }
+
+  .pw-input option {
+    background-color: #0b1612;
+    color: #f1f5f9;
   }
 
   .pw-label {
-    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400;
+    @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-sage-500 dark:text-sage-400;
   }
 
+  /* Signature luminous mint primary pill button (Nullglow "builds itself" style) */
   .pw-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5
-           text-sm font-semibold text-white shadow-sm hover:bg-emerald-500 active:scale-[0.98]
-           disabled:opacity-50 disabled:cursor-not-allowed transition-all;
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5
+           text-sm font-bold text-obsidian-950
+           hover:brightness-105 active:scale-[0.98]
+           disabled:opacity-45 disabled:cursor-not-allowed transition-all;
+    background: linear-gradient(135deg, #86f7ba 0%, #5cf2a0 52%, #2dd48f 100%);
+    box-shadow:
+      0 6px 20px -4px rgba(92, 242, 160, 0.42),
+      inset 0 1px 0 rgba(255, 255, 255, 0.55);
   }
 
   .pw-btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300
-           bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50
-           dark:border-slate-700 dark:bg-navy-800 dark:text-slate-200 dark:hover:bg-navy-700
-           active:scale-[0.98] disabled:opacity-50 transition-all;
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5
+           text-sm font-semibold text-slate-700 dark:text-slate-100
+           hover:bg-white/90 dark:hover:bg-white/10
+           active:scale-[0.98] disabled:opacity-45 transition-all;
+    background: rgba(255, 255, 255, 0.62);
+    border: 1px solid rgba(16, 185, 129, 0.18);
+    backdrop-filter: blur(12px);
+  }
+
+  .dark .pw-btn-secondary {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(16, 34, 27, 0.5) 100%);
+    border: 1px solid rgba(190, 247, 218, 0.16);
   }
 
   .pw-btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5
-           text-sm font-semibold text-white hover:bg-rose-500 active:scale-[0.98]
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5
+           text-sm font-semibold text-white
+           hover:brightness-110 active:scale-[0.98]
            disabled:opacity-50 transition-all;
+    background: linear-gradient(135deg, #fb7185 0%, #e11d48 100%);
+    box-shadow: 0 6px 18px -6px rgba(244, 63, 94, 0.5);
+  }
+
+  /* Soft dark-glass numeric keypad key */
+  .pw-key {
+    @apply flex h-14 items-center justify-center rounded-2xl text-xl font-bold
+           text-slate-900 dark:text-slate-100
+           active:scale-95 select-none transition-all tabular-nums;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(232, 248, 240, 0.5) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+
+  .dark .pw-key {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(12, 24, 19, 0.52) 100%);
+    border: 1px solid rgba(190, 247, 218, 0.12);
+    box-shadow: inset 0 1px 0 rgba(225, 255, 240, 0.12);
+  }
+
+  .pw-key:active {
+    background: rgba(92, 242, 160, 0.2);
+    border-color: rgba(92, 242, 160, 0.45);
+  }
+
+  .pw-glow-ring {
+    box-shadow: 0 0 28px rgba(92, 242, 160, 0.26), inset 0 0 16px rgba(92, 242, 160, 0.12);
   }
 }
 
 /* Safe area padding for Android/iOS bottom gesture bars */
 .pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/* Caret pulse for amount readout */
+@keyframes pw-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+.animate-pw-blink {
+  animation: pw-blink 1.1s infinite;
+}
+
+/* Hide scrollbars cleanly for horizontal pill carousels */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Custom subtle scrollbars */
@@ -65,5 +243,5 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  @apply rounded-full bg-slate-300 dark:bg-slate-700;
+  @apply rounded-full bg-emerald-900/25 dark:bg-mint-400/20;
 }

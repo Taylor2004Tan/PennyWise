@@ -8,6 +8,7 @@ import { currentMonthIST, formatINR, toNumber } from '../utils/format';
 import { MonthPicker } from '../components/MonthPicker';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EmptyState, LoadingSpinner } from '../components/UiStates';
+import { CategoryIconBadge } from '../components/CategoryIcon';
 
 export function BudgetsPage() {
   const { dataVersion, bumpDataVersion } = useAuth();
@@ -55,11 +56,7 @@ export function BudgetsPage() {
     }
     setSaving(true);
     try {
-      const next = await api.upsertBudget({
-        month,
-        category_id: null,
-        amount: num.toFixed(2),
-      });
+      const next = await api.upsertBudget({ month, category_id: null, amount: num.toFixed(2) });
       setOverview(next);
       bumpDataVersion();
       showToast('Monthly budget saved!');
@@ -79,11 +76,7 @@ export function BudgetsPage() {
     }
     setSaving(true);
     try {
-      const next = await api.upsertBudget({
-        month,
-        category_id: catId,
-        amount: num.toFixed(2),
-      });
+      const next = await api.upsertBudget({ month, category_id: catId, amount: num.toFixed(2) });
       setOverview(next);
       setCatAmount('');
       bumpDataVersion();
@@ -109,12 +102,12 @@ export function BudgetsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-extrabold tracking-tight">Budgets</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Track monthly spending caps — income and debt repayments are excluded.
+          <p className="text-xs text-sage-500 dark:text-sage-400">
+            Monthly spending caps — income &amp; debt repayments are excluded.
           </p>
         </div>
         <MonthPicker month={month} onChange={setMonth} />
@@ -124,24 +117,24 @@ export function BudgetsPage() {
         <LoadingSpinner label="Loading budgets..." />
       ) : (
         <>
-          {/* Overall Monthly Budget Card */}
-          <div className="pw-card p-5 sm:p-6">
+          <div className="pw-glass-strong p-5 text-white sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="flex-1">
-                <h3 className="text-sm font-bold">Overall Monthly Spending Budget</h3>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  Total expenses this month: <strong>{formatINR(overview.total_month_expenses)}</strong>
+                <h3 className="text-sm font-bold text-mint-300">Overall Monthly Spending Cap</h3>
+                <p className="mt-1 text-xs text-sage-400">
+                  Total expenses this month:{' '}
+                  <strong className="text-white tabular-nums">{formatINR(overview.total_month_expenses)}</strong>
                 </p>
               </div>
               <form onSubmit={saveOverall} className="flex items-end gap-2">
                 <div>
-                  <label className="pw-label">Cap (₹)</label>
+                  <label className="pw-label text-mint-300/80">Cap (₹)</label>
                   <input
                     type="number"
                     step="0.01"
                     min="0"
                     placeholder="15000"
-                    className="pw-input w-36 tabular-nums"
+                    className="pw-input w-36 bg-obsidian-950/70 text-white tabular-nums"
                     value={overallInput}
                     onChange={(e) => setOverallInput(e.target.value)}
                     required
@@ -155,53 +148,49 @@ export function BudgetsPage() {
             </div>
 
             {overview.overall && (
-              <div className="mt-5 rounded-2xl bg-slate-50 p-4 dark:bg-navy-950/70">
+              <div className="mt-5 rounded-2xl border border-white/10 bg-obsidian-950/50 p-4">
                 <div className="mb-2 flex items-center justify-between text-xs">
                   <span className="font-semibold">
                     {overview.overall.is_exceeded ? (
-                      <span className="inline-flex items-center gap-1 text-rose-500">
+                      <span className="inline-flex items-center gap-1 text-rose-400">
                         <AlertTriangle className="h-3.5 w-3.5" /> Budget Exceeded
                       </span>
                     ) : (
-                      'Utilization'
+                      <span className="text-sage-400">Utilization</span>
                     )}
                   </span>
                   <span
                     className={`font-extrabold tabular-nums ${
-                      overview.overall.is_exceeded ? 'text-rose-500' : 'text-emerald-500'
+                      overview.overall.is_exceeded ? 'text-rose-400' : 'text-mint-400'
                     }`}
                   >
                     {toNumber(overview.overall.utilization_pct).toFixed(2)}%
                   </span>
                 </div>
-                <div className="h-3 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-navy-800">
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
                   <div
                     className={`h-full rounded-full transition-all duration-500 ${
                       overview.overall.is_exceeded
-                        ? 'bg-rose-500'
+                        ? 'bg-rose-400'
                         : toNumber(overview.overall.utilization_pct) >= 80
-                          ? 'bg-amber-500'
-                          : 'bg-emerald-500'
+                          ? 'bg-amber-400'
+                          : 'bg-mint-400 shadow-mint-sm'
                     }`}
                     style={{ width: `${Math.min(100, toNumber(overview.overall.utilization_pct))}%` }}
                   />
                 </div>
                 <div className="mt-3 grid grid-cols-3 gap-2 text-xs tabular-nums">
                   <div>
-                    <p className="text-slate-500 dark:text-slate-400">Budget</p>
+                    <p className="text-sage-400">Budget</p>
                     <p className="font-bold">{formatINR(overview.overall.budget_amount)}</p>
                   </div>
                   <div>
-                    <p className="text-slate-500 dark:text-slate-400">Spent</p>
-                    <p className="font-bold text-rose-500">{formatINR(overview.overall.spent_amount)}</p>
+                    <p className="text-sage-400">Spent</p>
+                    <p className="font-bold text-rose-300">{formatINR(overview.overall.spent_amount)}</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-slate-500 dark:text-slate-400">Remaining</p>
-                    <p
-                      className={`font-bold ${
-                        overview.overall.is_exceeded ? 'text-rose-500' : 'text-emerald-500'
-                      }`}
-                    >
+                    <p className="text-sage-400">Remaining</p>
+                    <p className={`font-bold ${overview.overall.is_exceeded ? 'text-rose-400' : 'text-mint-300'}`}>
                       {formatINR(overview.overall.remaining_amount)}
                     </p>
                   </div>
@@ -210,20 +199,12 @@ export function BudgetsPage() {
             )}
           </div>
 
-          {/* Add Category Budget */}
           <form onSubmit={saveCategoryBudget} className="pw-card p-5">
             <h3 className="mb-3 text-sm font-bold">Add or Update Category Budget</h3>
             <div className="grid gap-3 sm:grid-cols-3">
-              <select
-                className="pw-input"
-                value={catId}
-                onChange={(e) => setCatId(e.target.value)}
-                required
-              >
+              <select className="pw-input" value={catId} onChange={(e) => setCatId(e.target.value)} required>
                 {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
+                  <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </select>
               <input
@@ -243,7 +224,6 @@ export function BudgetsPage() {
             </div>
           </form>
 
-          {/* Category Budget Cards */}
           {overview.categories.length === 0 ? (
             <EmptyState
               icon={<PieChart className="h-5 w-5" />}
@@ -256,42 +236,39 @@ export function BudgetsPage() {
                 const pct = toNumber(b.utilization_pct);
                 return (
                   <div key={b.id} className="pw-card p-4">
-                    <div className="mb-2 flex items-start justify-between">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="h-3 w-3 rounded-full"
-                          style={{ backgroundColor: b.category_color }}
-                        />
-                        <h4 className="text-sm font-bold">{b.category_name}</h4>
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <CategoryIconBadge name={b.category_name} color={b.category_color} size="sm" />
+                        <h4 className="truncate text-sm font-bold">{b.category_name}</h4>
                       </div>
                       <button
                         type="button"
                         onClick={() => setDeleteId(b.id)}
-                        className="rounded-lg p-1 text-slate-400 hover:bg-rose-500/10 hover:text-rose-500"
+                        className="rounded-full p-1.5 text-sage-400 hover:bg-rose-500/15 hover:text-rose-400"
                         aria-label="Delete budget"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                     <div className="mb-1.5 flex justify-between text-xs tabular-nums">
-                      <span className="text-slate-500 dark:text-slate-400">
+                      <span className="text-sage-500 dark:text-sage-400">
                         {formatINR(b.spent_amount)} of {formatINR(b.budget_amount)}
                       </span>
-                      <span className={`font-bold ${b.is_exceeded ? 'text-rose-500' : 'text-emerald-500'}`}>
+                      <span className={`font-bold ${b.is_exceeded ? 'text-rose-400' : 'text-emerald-600 dark:text-mint-400'}`}>
                         {pct.toFixed(1)}%
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-navy-800">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-emerald-950/15 dark:bg-white/[0.08]">
                       <div
                         className={`h-full rounded-full transition-all ${
-                          b.is_exceeded ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500'
+                          b.is_exceeded ? 'bg-rose-400' : pct >= 80 ? 'bg-amber-400' : 'bg-mint-400 shadow-mint-sm'
                         }`}
                         style={{ width: `${Math.min(100, pct)}%` }}
                       />
                     </div>
                     <p
                       className={`mt-2 text-[11px] font-semibold tabular-nums ${
-                        b.is_exceeded ? 'text-rose-500' : 'text-slate-500 dark:text-slate-400'
+                        b.is_exceeded ? 'text-rose-400' : 'text-sage-500 dark:text-sage-400'
                       }`}
                     >
                       {b.is_exceeded

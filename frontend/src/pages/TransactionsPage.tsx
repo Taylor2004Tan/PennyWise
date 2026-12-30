@@ -10,25 +10,31 @@ import {
   ArrowLeftRight,
   Repeat,
 } from 'lucide-react';
+import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import type {
   Category,
   Classification,
+  DashboardSummary,
   PaginatedTransactions,
   PaymentMethod,
   TransactionItem,
 } from '../types/finance';
 import { CLASSIFICATION_META, PAYMENT_METHOD_LABELS } from '../types/finance';
-import { formatDateIST, formatINR } from '../utils/format';
+import { currentMonthIST, formatDateIST, formatINR, formatMonthLabel, toNumber } from '../utils/format';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EmptyState, LoadingSpinner } from '../components/UiStates';
+import { CategoryIconBadge } from '../components/CategoryIcon';
+import { MonthPicker } from '../components/MonthPicker';
 
 export function TransactionsPage() {
   const { dataVersion, bumpDataVersion } = useAuth();
   const { showToast } = useToast();
 
+  const [month, setMonth] = useState(currentMonthIST());
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [data, setData] = useState<PaginatedTransactions | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -53,6 +59,10 @@ export function TransactionsPage() {
   useEffect(() => {
     api.listCategories().then(setCategories).catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    api.getDashboard(month).then(setSummary).catch(() => setSummary(null));
+  }, [month, dataVersion]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -98,11 +108,8 @@ export function TransactionsPage() {
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      if (deleteTarget.type === 'income') {
-        await api.deleteIncome(deleteTarget.id);
-      } else {
-        await api.deleteExpense(deleteTarget.id);
-      }
+      if (deleteTarget.type === 'income') await api.deleteIncome(deleteTarget.id);
+      else await api.deleteExpense(deleteTarget.id);
       bumpDataVersion();
       showToast(`${deleteTarget.type === 'income' ? 'Income' : 'Expense'} deleted.`);
       setDeleteTarget(null);
@@ -113,30 +120,122 @@ export function TransactionsPage() {
     }
   };
 
+  const ringData = (summary?.category_breakdown || []).map((c) => ({
+    name: c.category_name,
+    value: toNumber(c.amount),
+    color: c.color,
+  }));
+  const topCat = summary?.category_breakdown?.[0] || null;
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-extrabold tracking-tight">Transactions</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-sage-500 dark:text-sage-400">
             {data ? `${data.total} matching record${data.total === 1 ? '' : 's'}` : 'Loading ledger...'}
           </p>
         </div>
-        <Link to="/add" className="pw-btn-primary text-xs sm:text-sm">
-          <Plus className="h-4 w-4" />
-          Add Entry
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <MonthPicker month={month} onChange={setMonth} />
+          <Link to="/add" className="pw-btn-primary py-2 text-xs">
+            <Plus className="h-3.5 w-3.5" />
+            Add Entry
+          </Link>
+        </div>
       </div>
+
+      {/* Reference-inspired Donut Ring Expense Total + Top Spending Card */}
+      {summary && (
+        <div className="pw-glass-strong flex flex-col items-center gap-5 p-6 text-white sm:flex-row sm:justify-between">
+          <div className="relative h-44 w-44 shrink-0">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={ringData.length ? ringData : [{ name: 'No expenses', value: 1, color: '#1b352a' }]}
+                  dataKey="value"
+                  nameKey="name"
+                  innerRadius={58}
+                  outerRadius={78}
+                  paddingAngle={ringData.length > 1 ? 3 : 0}
+                  stroke="none"
+                >
+                  {(ringData.length ? ringData : [{ color: '#1b352a' }]).map((entry, idx) => (
+                    <Cell key={idx} fill={entry.color} />
+                  ))}
+                </Pie>
+                {ringData.length > 0 && (
+                  <Tooltip
+                    formatter={(val: number) => formatINR(val)}
+                    contentStyle={{
+                      backgroundColor: 'rgba(8, 17, 14, 0.94)',
+                      border: '1px solid rgba(92,242,160,0.25)',
+                      borderRadius: '12px',
+                      fontSize: '12px',
+                      color: '#ecfdf5',
+                    }}
+                  />
+                )}
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-sage-400">
+                {formatMonthLabel(month).split(' ')[0]} Spend
+              </p>
+              <p className="mt-0.5 text-lg font-extrabold tabular-nums">
+                {formatINR(summary.month_expenses, true)}
+              </p>
+            </div>
+          </div>
+
+          <div className="w-full flex-1 space-y-3">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="rounded-2xl border border-mint-400/20 bg-mint-400/10 p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-mint-300/80">Income</p>
+                <p className="mt-0.5 text-base font-extrabold tabular-nums text-mint-300">
+                  {formatINR(summary.month_income, true)}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-rose-400/20 bg-rose-500/10 p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-rose-300/80">Expenses</p>
+                <p className="mt-0.5 text-base font-extrabold tabular-nums text-rose-300">
+                  {formatINR(summary.month_expenses, true)}
+                </p>
+              </div>
+            </div>
+
+            {topCat ? (
+              <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5">
+                <div className="flex items-center gap-3 min-w-0">
+                  <CategoryIconBadge name={topCat.category_name} color={topCat.color} size="sm" />
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-sage-400">
+                      Top Spending
+                    </p>
+                    <p className="truncate text-sm font-bold">{topCat.category_name}</p>
+                  </div>
+                </div>
+                <div className="text-right tabular-nums">
+                  <p className="text-sm font-extrabold">{formatINR(topCat.amount, true)}</p>
+                  <p className="text-[10px] text-mint-300">{toNumber(topCat.percentage).toFixed(1)}%</p>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-sage-400">No expenses recorded in {formatMonthLabel(month)} yet.</p>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Search & Filter Bar */}
       <div className="pw-card space-y-3 p-4">
         <div className="flex gap-2">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-sage-400" />
             <input
               type="text"
               placeholder="Search description, source, or notes..."
-              className="pw-input pl-10"
+              className="pw-input rounded-full pl-10"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -147,8 +246,8 @@ export function TransactionsPage() {
           <button
             type="button"
             onClick={() => setShowFilters((s) => !s)}
-            className={`pw-btn-secondary px-3.5 ${
-              showFilters ? 'border-emerald-500 text-emerald-500' : ''
+            className={`pw-btn-secondary px-4 ${
+              showFilters ? 'border-mint-400 text-mint-500' : ''
             }`}
           >
             <SlidersHorizontal className="h-4 w-4" />
@@ -156,51 +255,45 @@ export function TransactionsPage() {
           </button>
         </div>
 
+        {/* Quick Type Pills */}
+        <div className="flex flex-wrap gap-1.5">
+          {([
+            ['all', 'All'],
+            ['expense', 'Expenses'],
+            ['income', 'Income'],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => {
+                setType(key);
+                setPage(1);
+              }}
+              className={`rounded-full px-3.5 py-1 text-xs font-bold transition-all ${
+                type === key
+                  ? 'bg-mint-400 text-obsidian-950 shadow-mint-sm'
+                  : 'bg-white/40 text-sage-500 hover:bg-white/70 dark:bg-white/[0.06] dark:text-sage-400'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
         {showFilters && (
-          <div className="grid gap-3 border-t border-slate-200 pt-3 dark:border-slate-800 sm:grid-cols-2 lg:grid-cols-3">
-            <div>
-              <label className="pw-label">Type</label>
-              <select
-                className="pw-input"
-                value={type}
-                onChange={(e) => {
-                  setType(e.target.value as 'all' | 'income' | 'expense');
-                  setPage(1);
-                }}
-              >
-                <option value="all">All (Income & Expense)</option>
-                <option value="expense">Expenses only</option>
-                <option value="income">Income only</option>
-              </select>
-            </div>
+          <div className="grid gap-3 border-t border-emerald-900/10 pt-3 dark:border-mint-300/10 sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <label className="pw-label">Category</label>
-              <select
-                className="pw-input"
-                value={categoryId}
-                onChange={(e) => {
-                  setCategoryId(e.target.value);
-                  setPage(1);
-                }}
-              >
+              <select className="pw-input" value={categoryId} onChange={(e) => { setCategoryId(e.target.value); setPage(1); }}>
                 <option value="">All categories</option>
                 {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.type})
-                  </option>
+                  <option key={c.id} value={c.id}>{c.name} ({c.type})</option>
                 ))}
               </select>
             </div>
             <div>
               <label className="pw-label">Classification</label>
-              <select
-                className="pw-input"
-                value={classification}
-                onChange={(e) => {
-                  setClassification(e.target.value as Classification | '');
-                  setPage(1);
-                }}
-              >
+              <select className="pw-input" value={classification} onChange={(e) => { setClassification(e.target.value as Classification | ''); setPage(1); }}>
                 <option value="">All</option>
                 <option value="essential_need">Essential Need</option>
                 <option value="non_essential_need">Non-essential Need</option>
@@ -209,55 +302,24 @@ export function TransactionsPage() {
             </div>
             <div>
               <label className="pw-label">Payment Method</label>
-              <select
-                className="pw-input"
-                value={paymentMethod}
-                onChange={(e) => {
-                  setPaymentMethod(e.target.value as PaymentMethod | '');
-                  setPage(1);
-                }}
-              >
+              <select className="pw-input" value={paymentMethod} onChange={(e) => { setPaymentMethod(e.target.value as PaymentMethod | ''); setPage(1); }}>
                 <option value="">All methods</option>
                 {(Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]).map((pm) => (
-                  <option key={pm} value={pm}>
-                    {PAYMENT_METHOD_LABELS[pm]}
-                  </option>
+                  <option key={pm} value={pm}>{PAYMENT_METHOD_LABELS[pm]}</option>
                 ))}
               </select>
             </div>
             <div>
               <label className="pw-label">From Date</label>
-              <input
-                type="date"
-                className="pw-input"
-                value={dateFrom}
-                onChange={(e) => {
-                  setDateFrom(e.target.value);
-                  setPage(1);
-                }}
-              />
+              <input type="date" className="pw-input" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setPage(1); }} />
             </div>
             <div>
               <label className="pw-label">To Date</label>
-              <input
-                type="date"
-                className="pw-input"
-                value={dateTo}
-                onChange={(e) => {
-                  setDateTo(e.target.value);
-                  setPage(1);
-                }}
-              />
+              <input type="date" className="pw-input" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setPage(1); }} />
             </div>
             <div>
               <label className="pw-label">Sort By</label>
-              <select
-                className="pw-input"
-                value={sort}
-                onChange={(e) =>
-                  setSort(e.target.value as 'newest' | 'oldest' | 'amount_desc' | 'amount_asc')
-                }
-              >
+              <select className="pw-input" value={sort} onChange={(e) => setSort(e.target.value as 'newest' | 'oldest' | 'amount_desc' | 'amount_asc')}>
                 <option value="newest">Newest first</option>
                 <option value="oldest">Oldest first</option>
                 <option value="amount_desc">Amount: High to Low</option>
@@ -282,66 +344,65 @@ export function TransactionsPage() {
           title="No transactions found"
           description="Try clearing your filters or record your first income or expense."
           action={
-            <Link to="/add" className="pw-btn-primary text-xs">
+            <Link to="/add" className="pw-btn-primary py-2 text-xs">
               <Plus className="h-3.5 w-3.5" />
               Add Entry
             </Link>
           }
         />
       ) : (
-        <div className="pw-card divide-y divide-slate-200/70 dark:divide-slate-800">
+        <div className="pw-card divide-y divide-emerald-900/10 overflow-hidden dark:divide-mint-300/10">
           {data.items.map((tx) => (
             <div
               key={`${tx.type}-${tx.id}`}
-              className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-3 p-4 transition-colors hover:bg-white/30 dark:hover:bg-white/[0.03] sm:flex-row sm:items-center sm:justify-between"
             >
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: tx.category_color }}
-                  />
-                  <p className="truncate text-sm font-bold">{tx.title}</p>
-                  {tx.is_recurring && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-500">
-                      <Repeat className="h-2.5 w-2.5" />
-                      Recurring
-                    </span>
+              <div className="flex min-w-0 flex-1 items-start gap-3">
+                <CategoryIconBadge name={tx.category_name} color={tx.category_color} size="md" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="truncate text-sm font-bold">{tx.title}</p>
+                    {tx.is_recurring && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-mint-400/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-mint-300">
+                        <Repeat className="h-2.5 w-2.5" />
+                        Recurring
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-sage-500 dark:text-sage-400">
+                    <span>{tx.category_name}</span>
+                    {tx.subcategory && <span>/ {tx.subcategory}</span>}
+                    <span>•</span>
+                    <span>{formatDateIST(tx.transaction_date)}</span>
+                    {tx.payment_method && (
+                      <>
+                        <span>•</span>
+                        <span>{PAYMENT_METHOD_LABELS[tx.payment_method]}</span>
+                      </>
+                    )}
+                    {tx.classification && (
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[9px] font-semibold ${
+                          CLASSIFICATION_META[tx.classification].badgeClass
+                        }`}
+                      >
+                        {CLASSIFICATION_META[tx.classification].short}
+                      </span>
+                    )}
+                  </div>
+                  {tx.notes && (
+                    <p className="mt-1 line-clamp-1 text-xs text-sage-500 dark:text-sage-400/80">
+                      {tx.notes}
+                    </p>
                   )}
                 </div>
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                  <span>{tx.category_name}</span>
-                  {tx.subcategory && <span>/ {tx.subcategory}</span>}
-                  <span>•</span>
-                  <span>{formatDateIST(tx.transaction_date)}</span>
-                  {tx.payment_method && (
-                    <>
-                      <span>•</span>
-                      <span>{PAYMENT_METHOD_LABELS[tx.payment_method]}</span>
-                    </>
-                  )}
-                  {tx.classification && (
-                    <span
-                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                        CLASSIFICATION_META[tx.classification].badgeClass
-                      }`}
-                    >
-                      {CLASSIFICATION_META[tx.classification].label}
-                    </span>
-                  )}
-                </div>
-                {tx.notes && (
-                  <p className="mt-1 line-clamp-1 text-xs text-slate-500 dark:text-slate-400">
-                    {tx.notes}
-                  </p>
-                )}
               </div>
 
-              <div className="flex items-center justify-between gap-4 sm:justify-end">
+              <div className="flex items-center justify-between gap-3 pl-13 sm:justify-end sm:pl-0">
                 <p
                   className={`text-base font-extrabold tabular-nums ${
                     tx.type === 'income'
-                      ? 'text-emerald-600 dark:text-emerald-400'
+                      ? 'text-emerald-600 dark:text-mint-400'
                       : 'text-rose-600 dark:text-rose-400'
                   }`}
                 >
@@ -352,7 +413,7 @@ export function TransactionsPage() {
                   <button
                     type="button"
                     onClick={() => setEditing(tx)}
-                    className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-navy-800 dark:hover:text-white"
+                    className="rounded-full p-2 text-sage-500 hover:bg-white/50 hover:text-slate-900 dark:text-sage-400 dark:hover:bg-white/10 dark:hover:text-mint-300"
                     aria-label="Edit transaction"
                   >
                     <Pencil className="h-4 w-4" />
@@ -360,7 +421,7 @@ export function TransactionsPage() {
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(tx)}
-                    className="rounded-lg p-2 text-slate-500 hover:bg-rose-500/10 hover:text-rose-500 dark:text-slate-400"
+                    className="rounded-full p-2 text-sage-500 hover:bg-rose-500/15 hover:text-rose-400 dark:text-sage-400"
                     aria-label="Delete transaction"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -370,23 +431,22 @@ export function TransactionsPage() {
             </div>
           ))}
 
-          {/* Pagination */}
           {data.total_pages > 1 && (
             <div className="flex items-center justify-between p-4 text-xs">
               <button
                 type="button"
-                className="pw-btn-secondary px-3 py-1.5"
+                className="pw-btn-secondary px-4 py-1.5"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => p - 1)}
               >
                 Previous
               </button>
-              <span className="font-semibold text-slate-500 dark:text-slate-400">
+              <span className="font-semibold text-sage-500 dark:text-sage-400">
                 Page {data.page} of {data.total_pages}
               </span>
               <button
                 type="button"
-                className="pw-btn-secondary px-3 py-1.5"
+                className="pw-btn-secondary px-4 py-1.5"
                 disabled={page >= data.total_pages}
                 onClick={() => setPage((p) => p + 1)}
               >
@@ -484,13 +544,13 @@ function EditTransactionModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-md">
       <form onSubmit={handleSave} className="pw-card w-full max-w-md space-y-4 p-5">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold">
+          <h3 className="text-base font-extrabold">
             Edit {item.type === 'income' ? 'Income' : 'Expense'}
           </h3>
-          <button type="button" onClick={onClose} className="rounded-lg p-1 hover:bg-slate-100 dark:hover:bg-navy-800">
+          <button type="button" onClick={onClose} className="rounded-full p-1.5 hover:bg-white/10">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -503,15 +563,7 @@ function EditTransactionModal({
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="pw-label">Amount (₹)</label>
-            <input
-              type="number"
-              step="0.01"
-              min="0.01"
-              className="pw-input tabular-nums"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              required
-            />
+            <input type="number" step="0.01" min="0.01" className="pw-input tabular-nums" value={amount} onChange={(e) => setAmount(e.target.value)} required />
           </div>
           <div>
             <label className="pw-label">Date</label>
@@ -523,9 +575,7 @@ function EditTransactionModal({
           <label className="pw-label">Category</label>
           <select className="pw-input" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
             {relevantCats.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
+              <option key={c.id} value={c.id}>{c.name}</option>
             ))}
           </select>
         </div>
@@ -534,11 +584,7 @@ function EditTransactionModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="pw-label">Classification</label>
-              <select
-                className="pw-input"
-                value={classification}
-                onChange={(e) => setClassification(e.target.value as Classification)}
-              >
+              <select className="pw-input" value={classification} onChange={(e) => setClassification(e.target.value as Classification)}>
                 <option value="essential_need">Essential Need</option>
                 <option value="non_essential_need">Non-essential Need</option>
                 <option value="want">Want</option>
@@ -546,15 +592,9 @@ function EditTransactionModal({
             </div>
             <div>
               <label className="pw-label">Payment Method</label>
-              <select
-                className="pw-input"
-                value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-              >
+              <select className="pw-input" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}>
                 {(Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]).map((pm) => (
-                  <option key={pm} value={pm}>
-                    {PAYMENT_METHOD_LABELS[pm]}
-                  </option>
+                  <option key={pm} value={pm}>{PAYMENT_METHOD_LABELS[pm]}</option>
                 ))}
               </select>
             </div>
@@ -567,9 +607,7 @@ function EditTransactionModal({
         </div>
 
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" className="pw-btn-secondary" onClick={onClose}>
-            Cancel
-          </button>
+          <button type="button" className="pw-btn-secondary" onClick={onClose}>Cancel</button>
           <button type="submit" className="pw-btn-primary" disabled={busy}>
             {busy ? 'Saving...' : 'Save Changes'}
           </button>

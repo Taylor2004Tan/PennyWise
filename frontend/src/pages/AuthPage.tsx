@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Wallet, ShieldCheck, AlertTriangle, Loader2 } from 'lucide-react';
+import { ShieldCheck, AlertTriangle, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { isSupabaseConfigured } from '../services/supabase';
+import { BrandLogo } from '../components/BrandLogo';
 
 export function AuthPage() {
   const { signIn, signUp } = useAuth();
@@ -43,21 +44,19 @@ export function AuthPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-10 dark:bg-navy-950">
+    <div className="flex min-h-screen flex-col items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-500 ring-1 ring-emerald-500/30">
-            <Wallet className="h-7 w-7" />
-          </div>
+        <div className="mb-8 flex flex-col items-center text-center">
+          <BrandLogo size="lg" className="mb-4" />
           <h1 className="text-3xl font-extrabold tracking-tight">PennyWise</h1>
-          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1.5 text-sm text-sage-500 dark:text-sage-400">
             Your money. Your habits. Your control.
           </p>
         </div>
 
         {!isSupabaseConfigured && (
-          <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-200">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+          <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-800 backdrop-blur-md dark:text-amber-200">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
             <div>
               <p className="font-bold">Supabase environment variables missing</p>
               <p className="mt-1 opacity-90">
@@ -70,17 +69,17 @@ export function AuthPage() {
         )}
 
         <div className="pw-card p-6 sm:p-8">
-          <div className="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1 dark:bg-navy-950">
+          <div className="pw-glass-pill mb-6 grid grid-cols-2 rounded-full p-1">
             <button
               type="button"
               onClick={() => {
                 setMode('signin');
                 setError(null);
               }}
-              className={`rounded-lg py-2 text-sm font-semibold transition-all ${
+              className={`rounded-full py-2 text-sm font-bold transition-all ${
                 mode === 'signin'
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-navy-800 dark:text-white'
-                  : 'text-slate-500 dark:text-slate-400'
+                  ? 'bg-mint-400 text-obsidian-950 shadow-mint-sm'
+                  : 'text-sage-500 dark:text-sage-400'
               }`}
             >
               Sign In
@@ -91,10 +90,10 @@ export function AuthPage() {
                 setMode('signup');
                 setError(null);
               }}
-              className={`rounded-lg py-2 text-sm font-semibold transition-all ${
+              className={`rounded-full py-2 text-sm font-bold transition-all ${
                 mode === 'signup'
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-navy-800 dark:text-white'
-                  : 'text-slate-500 dark:text-slate-400'
+                  ? 'bg-mint-400 text-obsidian-950 shadow-mint-sm'
+                  : 'text-sage-500 dark:text-sage-400'
               }`}
             >
               Create Account
@@ -148,7 +147,7 @@ export function AuthPage() {
               </p>
             )}
             {info && (
-              <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+              <p className="rounded-xl border border-mint-400/30 bg-mint-400/10 px-3.5 py-2.5 text-xs font-medium text-emerald-700 dark:text-mint-300">
                 {info}
               </p>
             )}
@@ -163,9 +162,9 @@ export function AuthPage() {
             </button>
           </form>
 
-          <div className="mt-6 flex items-center justify-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-            Protected by Supabase Auth & Row Level Security
+          <div className="mt-6 flex items-center justify-center gap-1.5 text-[11px] text-sage-500 dark:text-sage-400">
+            <ShieldCheck className="h-3.5 w-3.5 text-mint-500" />
+            Protected by Supabase Auth &amp; Row Level Security
           </div>
         </div>
       </div>

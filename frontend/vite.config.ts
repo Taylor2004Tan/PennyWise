@@ -12,8 +12,8 @@ export default defineConfig({
         name: 'PennyWise — Personal Finance',
         short_name: 'PennyWise',
         description: 'Your money. Your habits. Your control.',
-        theme_color: '#070b14',
-        background_color: '#070b14',
+        theme_color: '#060a09',
+        background_color: '#060a09',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
@@ -31,5 +31,11 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+      },
+    },
   },
 });

@@ -1,6 +1,62 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
-  <rect width="128" height="128" rx="28" fill="#0f172a"/>
-  <rect x="6" y="6" width="116" height="116" rx="22" stroke="#10b981" stroke-opacity="0.35" stroke-width="2"/>
-  <path d="M40 36h26c14.36 0 24 8.06 24 20.5S80.36 77 66 77H54v17H40V36zm14 29h11.5c6.5 0 10.5-3.1 10.5-8.5S72 48 65.5 48H54v17z" fill="#10b981"/>
-  <circle cx="88" cy="88" r="10" fill="#38bdf8"/>
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="48%" r="58%">
+      <stop offset="0%" stop-color="#143829"/>
+      <stop offset="55%" stop-color="#0a1612"/>
+      <stop offset="100%" stop-color="#050908"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#5cf2a0" stop-opacity="0.34"/>
+      <stop offset="58%" stop-color="#10b981" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ringArc" x1="20" y1="18" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a7f3d0"/>
+      <stop offset="45%" stop-color="#5cf2a0"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0.22"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d1fae5" stop-opacity="0.32"/>
+      <stop offset="50%" stop-color="#10b981" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#6ee7b7" stop-opacity="0.24"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Obsidian glass tile -->
+  <rect width="128" height="128" rx="30" fill="url(#bgGlow)"/>
+  <rect x="2.5" y="2.5" width="123" height="123" rx="28" stroke="url(#rim)" stroke-width="1.5"/>
+
+  <!-- Subtle diagonal glass sheen -->
+  <path d="M28 4h46L18 96V34C18 17 22 8 28 4z" fill="#ffffff" fill-opacity="0.035"/>
+
+  <!-- Ambient emerald halo -->
+  <circle cx="64" cy="64" r="46" fill="url(#halo)"/>
+
+  <!-- Faint track ring -->
+  <circle cx="64" cy="64" r="34" stroke="#34d399" stroke-opacity="0.18" stroke-width="5.5"/>
+
+  <!-- Luminous glowing ring arc (Nullglow inspired) -->
+  <path
+    d="M64 30a34 34 0 1 1 -28.6 15.6"
+    stroke="url(#ringArc)"
+    stroke-width="6.5"
+    stroke-linecap="round"
+    filter="url(#glow)"
+  />
+  <!-- Glowing arc tip node -->
+  <circle cx="35.4" cy="45.6" r="4.5" fill="#ecfdf5" filter="url(#glow)"/>
+
+  <!-- Crisp sleek ₹ monogram -->
+  <g stroke="#ecfdf5" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M51 46h26"/>
+    <path d="M51 56h26"/>
+    <path d="M57 46c9 0 14 4.2 14 11s-5 11.2-14 11.2h-5L70 86"/>
+  </g>
 </svg>

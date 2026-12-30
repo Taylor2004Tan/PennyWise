@@ -32,10 +32,15 @@ import type {
   UnitName,
 } from '../types/finance';
 
-const API_BASE = ((import.meta.env.VITE_API_URL as string) || 'http://localhost:8000/api/v1').replace(
+const RAW_API_URL = ((import.meta.env.VITE_API_URL as string) || 'http://localhost:8000/api/v1').replace(
   /\/$/,
   '',
 );
+// In dev, route localhost backend URLs through Vite's /api proxy so LAN devices (phones) work cleanly
+export const API_BASE =
+  import.meta.env.DEV && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/api\/v1$/i.test(RAW_API_URL)
+    ? '/api/v1'
+    : RAW_API_URL;
 
 export class ApiError extends Error {
   status: number;

@@ -534,15 +534,15 @@ export function VoiceAssistantPage() {
         <div className="pw-card space-y-5 p-6">
           {/* Controls Row */}
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-navy-950">
+            <div className="pw-glass-pill inline-flex rounded-full p-1">
               <button
                 type="button"
                 onClick={() => setSttMode('browser')}
                 disabled={!speechSupported || state === 'listening'}
-                className={`rounded-lg px-3 py-1.5 font-semibold transition-all disabled:opacity-40 ${
+                className={`rounded-full px-3.5 py-1.5 font-bold transition-all disabled:opacity-40 ${
                   sttMode === 'browser'
-                    ? 'bg-white text-slate-900 shadow-sm dark:bg-navy-800 dark:text-white'
-                    : 'text-slate-500 dark:text-slate-400'
+                    ? 'bg-mint-400 text-obsidian-950 shadow-mint-sm'
+                    : 'text-sage-500 dark:text-sage-400'
                 }`}
               >
                 Live Speech
@@ -551,10 +551,10 @@ export function VoiceAssistantPage() {
                 type="button"
                 onClick={() => setSttMode('audio')}
                 disabled={state === 'listening'}
-                className={`rounded-lg px-3 py-1.5 font-semibold transition-all ${
+                className={`rounded-full px-3.5 py-1.5 font-bold transition-all ${
                   sttMode === 'audio'
-                    ? 'bg-white text-slate-900 shadow-sm dark:bg-navy-800 dark:text-white'
-                    : 'text-slate-500 dark:text-slate-400'
+                    ? 'bg-mint-400 text-obsidian-950 shadow-mint-sm'
+                    : 'text-sage-500 dark:text-sage-400'
                 }`}
               >
                 Audio Fallback
@@ -562,7 +562,7 @@ export function VoiceAssistantPage() {
             </div>
 
             <select
-              className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold dark:border-slate-700 dark:bg-navy-950"
+              className="pw-input w-auto rounded-full px-3.5 py-1.5 text-xs font-semibold"
               value={language}
               onChange={(e) => setLanguage(e.target.value as 'en-IN' | 'hi-IN')}
               disabled={state === 'listening'}
@@ -579,11 +579,16 @@ export function VoiceAssistantPage() {
               onClick={state === 'listening' ? handleStopListening : handleStartListening}
               disabled={state === 'requesting_permission' || state === 'processing_speech' || state === 'extracting'}
               aria-label={state === 'listening' ? 'Stop recording' : 'Start voice recording'}
-              className={`relative flex h-24 w-24 items-center justify-center rounded-full text-white shadow-xl transition-all active:scale-95 disabled:opacity-60 ${
+              className={`relative flex h-24 w-24 items-center justify-center rounded-full shadow-xl transition-all active:scale-95 disabled:opacity-60 ${
                 state === 'listening'
-                  ? 'bg-rose-500 ring-8 ring-rose-500/20 animate-pulse'
-                  : 'bg-gradient-to-br from-emerald-500 to-teal-600 ring-8 ring-emerald-500/15 hover:from-emerald-400 hover:to-teal-500'
+                  ? 'bg-rose-500 text-white ring-8 ring-rose-500/25 animate-pulse'
+                  : 'text-obsidian-950 ring-8 ring-mint-400/15 hover:brightness-105 pw-glow-ring'
               }`}
+              style={
+                state === 'listening'
+                  ? undefined
+                  : { background: 'linear-gradient(135deg, #a7f3d0 0%, #5cf2a0 52%, #10b981 100%)' }
+              }
             >
               {state === 'requesting_permission' || state === 'processing_speech' || state === 'extracting' ? (
                 <Loader2 className="h-9 w-9 animate-spin" />
@@ -609,7 +614,7 @@ export function VoiceAssistantPage() {
                 <span
                   key={idx}
                   className={`w-1 rounded-full transition-all duration-75 ${
-                    state === 'listening' ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
+                    state === 'listening' ? 'bg-mint-400 shadow-mint-sm' : 'bg-emerald-900/20 dark:bg-mint-300/20'
                   }`}
                   style={{ height: `${Math.round(lvl * 38)}px` }}
                 />
@@ -694,7 +699,7 @@ export function VoiceAssistantPage() {
                   key={ex}
                   type="button"
                   onClick={() => setTranscript(ex)}
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-left text-[11px] text-slate-600 hover:border-emerald-500/40 hover:text-emerald-600 dark:border-slate-800 dark:bg-navy-950 dark:text-slate-400 dark:hover:text-emerald-400"
+                  className="rounded-full border border-emerald-900/15 bg-white/40 px-3.5 py-1.5 text-left text-[11px] text-slate-600 hover:border-mint-400/50 hover:text-emerald-700 dark:border-mint-300/15 dark:bg-obsidian-950/55 dark:text-sage-400 dark:hover:text-mint-300 transition-colors"
                 >
                   “{ex}”
                 </button>
