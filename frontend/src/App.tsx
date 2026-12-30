@@ -8,6 +8,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { AddEntryPage } from './pages/AddEntryPage';
 import { VoiceAssistantPage } from './pages/VoiceAssistantPage';
 import { ReceiptsPage } from './pages/ReceiptsPage';
+import { AnalyticsPage } from './pages/AnalyticsPage';
 import { TransactionsPage } from './pages/TransactionsPage';
 import { BudgetsPage } from './pages/BudgetsPage';
 import { GoalsPage } from './pages/GoalsPage';
@@ -36,6 +37,7 @@ function AppRoutes() {
         <Route path="/add" element={<AddEntryPage />} />
         <Route path="/voice" element={<VoiceAssistantPage />} />
         <Route path="/receipts" element={<ReceiptsPage />} />
+        <Route path="/analytics" element={<AnalyticsPage />} />
         <Route path="/transactions" element={<TransactionsPage />} />
         <Route path="/budgets" element={<BudgetsPage />} />
         <Route path="/goals" element={<GoalsPage />} />

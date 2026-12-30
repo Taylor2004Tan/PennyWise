@@ -523,3 +523,74 @@ class ReceiptItem(Base):
     )
 
     receipt: Mapped[Receipt] = relationship("Receipt", back_populates="items")
+
+
+class Discount(Base):
+    """Standalone discount & cashback savings tracker (Phase 4B).
+    Rules:
+    - Discounts are NOT income and NEVER auto-create an expense.
+    - Cashback is distinguished strictly via benefit_type = 'cashback'.
+    - Unknown original_amount / net_paid_amount stay NULL (never fabricated).
+    """
+
+    __tablename__ = "discounts"
+    __table_args__ = (
+        CheckConstraint("benefit_type IN ('discount', 'cashback')", name="chk_discount_benefit_type"),
+        CheckConstraint(
+            "discount_type IN ('fixed', 'percentage', 'coupon', 'item_level', 'bill_level', 'promotional', 'cashback')",
+            name="chk_discount_type",
+        ),
+        CheckConstraint("discount_amount > 0", name="chk_discount_amount_positive"),
+        CheckConstraint("original_amount IS NULL OR original_amount > 0", name="chk_discount_original_positive"),
+        CheckConstraint(
+            "discount_percentage IS NULL OR (discount_percentage >= 0 AND discount_percentage <= 100)",
+            name="chk_discount_pct_range",
+        ),
+        CheckConstraint("net_paid_amount IS NULL OR net_paid_amount >= 0", name="chk_discount_net_non_negative"),
+        CheckConstraint("association_status IN ('linked', 'unlinked')", name="chk_discount_assoc_status"),
+        CheckConstraint(
+            "(association_status = 'linked' AND (expense_id IS NOT NULL OR receipt_id IS NOT NULL)) "
+            "OR (association_status = 'unlinked' AND expense_id IS NULL AND receipt_id IS NULL)",
+            name="chk_discount_association_sync",
+        ),
+        ForeignKeyConstraint(
+            ["expense_id", "user_id"],
+            ["expenses.id", "expenses.user_id"],
+            name="fk_discounts_expense_owner",
+        ),
+        ForeignKeyConstraint(
+            ["receipt_id", "user_id"],
+            ["receipts.id", "receipts.user_id"],
+            name="fk_discounts_receipt_owner",
+        ),
+        Index("idx_discounts_user_date", "user_id", "discount_date"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    expense_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    receipt_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    category_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("categories.id", ondelete="SET NULL"), nullable=True
+    )
+    benefit_type: Mapped[str] = mapped_column(String(16), default="discount", nullable=False)
+    discount_type: Mapped[str] = mapped_column(String(24), default="fixed", nullable=False)
+    original_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    discount_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    discount_percentage: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
+    net_paid_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    merchant_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    discount_date: Mapped[date] = mapped_column(Date, nullable=False)
+    association_status: Mapped[str] = mapped_column(String(16), default="unlinked", nullable=False)
+    entry_source: Mapped[str] = mapped_column(String(24), default="manual", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, onupdate=now_utc, nullable=False
+    )
+
+    category: Mapped[Category | None] = relationship("Category", lazy="joined")

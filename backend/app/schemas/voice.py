@@ -25,6 +25,12 @@ class ExtractedTransactionDraft(BaseModel):
     needs_clarification: bool = False
     clarification_reason: str | None = None
     low_confidence_fields: list[str] = Field(default_factory=list)
+    # Phase 4B optional discount extraction metadata (backwards-compatible)
+    original_amount: Decimal | None = Field(default=None, gt=0)
+    discount_amount: Decimal | None = Field(default=None, gt=0)
+    discount_percentage: Decimal | None = Field(default=None, ge=0, le=100)
+    benefit_type: str | None = None
+    discount_only: bool = False
 
 
 class VoiceTranscribeResponse(BaseModel):

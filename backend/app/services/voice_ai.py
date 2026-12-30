@@ -318,6 +318,20 @@ def sanitize_ai_transactions(
         subcategory = str(item.get("subcategory") or "").strip()[:80] or None
         notes = str(item.get("notes") or "").strip()[:1000] or None
         temp_id = str(item.get("temp_id") or "").strip() or str(uuid4())
+        orig_amt = parse_safe_amount(item.get("original_amount"))
+        disc_amt = parse_safe_amount(item.get("discount_amount"))
+        disc_pct_raw = item.get("discount_percentage")
+        disc_pct = None
+        if disc_pct_raw is not None:
+            try:
+                pct_val = Decimal(str(disc_pct_raw))
+                if Decimal("0") <= pct_val <= Decimal("100"):
+                    disc_pct = pct_val.quantize(Decimal("0.01"))
+            except (InvalidOperation, ValueError):
+                disc_pct = None
+        raw_bt = str(item.get("benefit_type") or "").strip().lower()
+        benefit_type = raw_bt if raw_bt in {"discount", "cashback"} else None
+        discount_only = bool(item.get("discount_only", False))
 
         drafts.append(
             ExtractedTransactionDraft(
@@ -336,6 +350,11 @@ def sanitize_ai_transactions(
                 needs_clarification=needs_clarification,
                 clarification_reason="; ".join(reasons) if reasons else None,
                 low_confidence_fields=low_fields,
+                original_amount=orig_amt,
+                discount_amount=disc_amt,
+                discount_percentage=disc_pct,
+                benefit_type=benefit_type,
+                discount_only=discount_only,
             )
         )
 
@@ -424,6 +443,11 @@ def _extraction_response_schema() -> dict[str, Any]:
                         "confidence": {"type": "NUMBER"},
                         "needs_clarification": {"type": "BOOLEAN"},
                         "clarification_reason": {"type": "STRING", "nullable": True},
+                        "original_amount": {"type": "STRING", "nullable": True},
+                        "discount_amount": {"type": "STRING", "nullable": True},
+                        "discount_percentage": {"type": "NUMBER", "nullable": True},
+                        "benefit_type": {"type": "STRING", "nullable": True},
+                        "discount_only": {"type": "BOOLEAN"},
                     },
                     "required": [
                         "description",
